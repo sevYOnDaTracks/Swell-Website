@@ -26,7 +26,7 @@ export async function resolvePromo(rawCode: string, subtotalCents: number, userI
   if (promo.expiresAt && promo.expiresAt.getTime() < Date.now()) return { error: "Ce code promo a expiré." } as const;
   if (promo.maxUses !== null && (await usesOf(code)) >= promo.maxUses) return { error: "Ce code promo n'est plus disponible." } as const;
   if (userId && (await usesOf(code, userId)) > 0) return { error: "Tu as déjà utilisé ce code promo." } as const;
-  return { code, discountCents: discountFor(promo, subtotalCents) } as const;
+  return { code, kind: promo.kind, value: promo.value, discountCents: discountFor(promo, subtotalCents) } as const;
 }
 
 /** Tous les codes, avec leurs utilisations, pour l'admin. */

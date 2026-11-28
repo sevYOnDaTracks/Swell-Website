@@ -194,6 +194,8 @@ export async function getAdminOrders(filters: { q?: string; status?: string; met
         method: shopOrder.method,
         status: shopOrder.status,
         totalCents: shopOrder.totalCents,
+        currency: shopOrder.currency,
+        payAmount: shopOrder.payAmount,
         promoCode: shopOrder.promoCode,
         proofSentAt: shopOrder.proofSentAt,
         discountCents: shopOrder.discountCents,

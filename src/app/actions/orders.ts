@@ -10,6 +10,7 @@ import { sendOrderEmails } from "@/lib/order-emails";
 import { getPaymentOptions, hasPurchased, newOrderReference } from "@/lib/orders";
 import type { PayMethod } from "@/lib/payments";
 import { resolvePromo } from "@/lib/promos";
+import { orderPayment } from "@/lib/order-currency";
 import { getMassSale } from "@/lib/mass-sale";
 import { withSalePrice } from "@/lib/shop-format";
 import { syncSubscriptionOrders } from "@/lib/subscriptions";
@@ -105,6 +106,7 @@ export async function createOrder(
   const open = !!getPaymentOptions()[method];
   if (!coveredByPromo && !open) return { error: "Ce moyen de paiement n'est pas encore ouvert." };
 
+  const payment = await orderPayment(user.id, method, payable.map((p) => p.priceCents), promo && "code" in promo ? promo : null);
   const orderId = crypto.randomUUID();
   db.transaction((tx) => {
     if (freeToClaim.length > 0) insertFreeOrder(tx, user.id, freeToClaim);
@@ -119,6 +121,9 @@ export async function createOrder(
         totalCents: total,
         promoCode: promo?.code ?? null,
         discountCents,
+        currency: payment.currency,
+        payAmount: payment.payAmount,
+        lang: payment.lang,
         withdrawalWaivedAt: new Date(),
       })
       .run();

@@ -10,6 +10,7 @@ import { sendOrderEmails } from "@/lib/order-emails";
 import { getPaymentOptions, newOrderReference } from "@/lib/orders";
 import type { PayMethod } from "@/lib/payments";
 import { resolvePromo } from "@/lib/promos";
+import { orderPayment } from "@/lib/order-currency";
 import { slugify } from "@/lib/shop";
 import { recordOrder } from "@/lib/analytics";
 import { getCurrentUser, hasConfirmedEmail, requireAdmin } from "@/lib/session";
@@ -118,6 +119,7 @@ export async function createSubscriptionOrder(
   const coveredByPromo = total === 0;
   if (!coveredByPromo && !getPaymentOptions()[method]) return { error: "Ce moyen de paiement n'est pas encore ouvert." };
 
+  const payment = await orderPayment(user.id, method, [price], promo && "code" in promo ? promo : null);
   const orderId = crypto.randomUUID();
   const reference = newOrderReference();
   db.transaction((tx) => {
@@ -132,6 +134,9 @@ export async function createSubscriptionOrder(
         totalCents: total,
         promoCode: promo?.code ?? null,
         discountCents,
+        currency: payment.currency,
+        payAmount: payment.payAmount,
+        lang: payment.lang,
         withdrawalWaivedAt: new Date(),
       })
       .run();
