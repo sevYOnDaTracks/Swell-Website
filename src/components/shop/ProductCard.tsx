@@ -3,7 +3,8 @@ import Link from "next/link";
 import { AudioLines, Drum, Package, Piano, SlidersVertical } from "lucide-react";
 import type { ProductType } from "@/db/schema";
 import { QuickAddButton } from "@/components/cart/QuickAddButton";
-import { mediaUrl, productPath, productTypeLabels, singlePlatformLabel } from "@/lib/shop-format";
+import { T } from "@/components/i18n/Prefs";
+import { mediaUrl, PLATFORMS, productPath, productTypeLabels, productTypeLabelsEn } from "@/lib/shop-format";
 import { PreviewButton } from "./PreviewButton";
 import { PriceTag } from "./PriceTag";
 
@@ -21,6 +22,7 @@ type CardProduct = {
   name: string;
   type: ProductType;
   shortDescription: string;
+  shortDescriptionEn?: string | null;
   priceCents: number;
   // Prix barré (promo en cours) : priceCents est alors le prix promo.
   compareAtCents?: number | null;
@@ -42,9 +44,17 @@ export function ProductCover({ product, sizes, eager }: { product: CardProduct; 
   );
 }
 
+/** Plateforme unique d'un produit (« Mac »), ou null s'il tourne sur les deux ou si rien n'est indiqué. */
+function onlyPlatform(platforms: readonly string[] | undefined) {
+  const known = PLATFORMS.filter((p) => platforms?.includes(p.value));
+  return known.length === 1 ? known[0].short : null;
+}
+
 export function ProductCard({ product }: { product: CardProduct }) {
   // Un badge de plateforme seulement quand il apprend quelque chose : un produit Windows et Mac n'en a pas.
-  const onlyOn = singlePlatformLabel(product.platforms);
+  const onlyOn = onlyPlatform(product.platforms);
+  // Comme localizedProduct : l'anglais quand il est rempli, sinon le français.
+  const shortEn = product.shortDescriptionEn?.trim() || product.shortDescription;
   return (
     <Link
       href={productPath(product)}
@@ -56,11 +66,11 @@ export function ProductCard({ product }: { product: CardProduct }) {
         </div>
         <div className="absolute right-2 top-2 flex flex-wrap justify-end gap-1 sm:right-3 sm:top-3 sm:gap-1.5">
           <span className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] sm:px-2.5 sm:py-1 sm:text-xs text-white/90 backdrop-blur">
-            {productTypeLabels[product.type]}
+            <T fr={productTypeLabels[product.type]} en={productTypeLabelsEn[product.type]} />
           </span>
           {onlyOn && (
             <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-medium sm:px-2 sm:py-1 sm:text-xs text-black">
-              {onlyOn}
+              <T fr={`${onlyOn} uniquement`} en={`${onlyOn} only`} />
             </span>
           )}
         </div>
@@ -81,7 +91,11 @@ export function ProductCard({ product }: { product: CardProduct }) {
       >
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold sm:text-base">{product.name}</h3>
-          {product.shortDescription && <p className="mt-1 line-clamp-2 text-xs text-muted sm:text-sm">{product.shortDescription}</p>}
+          {product.shortDescription && (
+            <p className="mt-1 line-clamp-2 text-xs text-muted sm:text-sm">
+              <T fr={product.shortDescription} en={shortEn} />
+            </p>
+          )}
         </div>
         <PriceTag priceCents={product.priceCents} compareAtCents={product.compareAtCents} className="shrink-0" />
       </div>

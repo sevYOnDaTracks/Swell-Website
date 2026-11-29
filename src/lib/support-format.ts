@@ -1,23 +1,61 @@
 // Support : libellés partagés (serveur et navigateur).
 
 import type { SupportStatus, SupportSubject } from "@/db/schema";
+import type { Lang } from "./i18n";
 
-export const SUPPORT_SUBJECTS: { value: SupportSubject; label: string; hint: string }[] = [
-  { value: "avant-achat", label: "Question avant achat", hint: "Compatibilité, prix, différences entre plugins…" },
-  { value: "licence", label: "Activation / licence", hint: "Clé refusée, nombre d'ordinateurs, changement de machine…" },
-  { value: "paiement", label: "Paiement / commande", hint: "Paiement envoyé, commande en attente, référence…" },
-  { value: "abonnement", label: "Abonnement", hint: "Essai, renouvellement, formule…" },
-  { value: "plugin", label: "Problème avec un plugin", hint: "Installation, plantage, son, DAW…" },
-  { value: "autre", label: "Autre", hint: "Tout le reste." },
+export const SUPPORT_SUBJECTS: { value: SupportSubject; label: string; hint: string; labelEn: string; hintEn: string }[] = [
+  {
+    value: "avant-achat",
+    label: "Question avant achat",
+    hint: "Compatibilité, prix, différences entre plugins…",
+    labelEn: "Question before buying",
+    hintEn: "Compatibility, prices, differences between plugins…",
+  },
+  {
+    value: "licence",
+    label: "Activation / licence",
+    hint: "Clé refusée, nombre d'ordinateurs, changement de machine…",
+    labelEn: "Activation / licence",
+    hintEn: "Key refused, number of computers, new machine…",
+  },
+  {
+    value: "paiement",
+    label: "Paiement / commande",
+    hint: "Paiement envoyé, commande en attente, référence…",
+    labelEn: "Payment / order",
+    hintEn: "Payment sent, order pending, reference…",
+  },
+  { value: "abonnement", label: "Abonnement", hint: "Essai, renouvellement, formule…", labelEn: "Subscription", hintEn: "Trial, renewal, plan…" },
+  {
+    value: "plugin",
+    label: "Problème avec un plugin",
+    hint: "Installation, plantage, son, DAW…",
+    labelEn: "Problem with a plugin",
+    hintEn: "Install, crash, sound, DAW…",
+  },
+  { value: "autre", label: "Autre", hint: "Tout le reste.", labelEn: "Other", hintEn: "Everything else." },
 ];
 
-export const subjectLabel = (s: string) => SUPPORT_SUBJECTS.find((x) => x.value === s)?.label ?? s;
+/** Sujet affiché (français par défaut : l'admin s'en sert sans langue). */
+export const subjectLabel = (s: string, lang: Lang = "fr") => {
+  const found = SUPPORT_SUBJECTS.find((x) => x.value === s);
+  return found ? (lang === "en" ? found.labelEn : found.label) : s;
+};
 
 export const SUPPORT_STATUS_LABELS: Record<SupportStatus, string> = {
   open: "En attente de Swell",
   answered: "Réponse reçue",
   closed: "Résolue",
 };
+
+const SUPPORT_STATUS_LABELS_EN: Record<SupportStatus, string> = {
+  open: "Waiting for Swell",
+  answered: "Reply received",
+  closed: "Resolved",
+};
+
+/** État d'une demande dans la langue du client. */
+export const supportStatusLabel = (s: SupportStatus, lang: Lang) => (lang === "en" ? SUPPORT_STATUS_LABELS_EN : SUPPORT_STATUS_LABELS)[s];
 
 // Réponses types proposées dans l'admin (modifiables avant l'envoi).
 export const CANNED_REPLIES = [

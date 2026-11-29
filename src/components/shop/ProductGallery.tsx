@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Play } from "lucide-react";
 import type { ProductType } from "@/db/schema";
+import { useT } from "@/components/i18n/Prefs";
 import { mediaUrl, youtubeId } from "@/lib/shop-format";
 import { ProductCover } from "./ProductCard";
 
@@ -24,6 +25,7 @@ type Slide = { kind: "cover" } | { kind: "photo"; file: string } | { kind: "yout
 
 /** Visuel, vidéo et photos de la fiche produit. La vidéo (et YouTube) ne se charge qu'au clic. */
 export function ProductGallery({ product }: { product: GalleryProduct }) {
+  const t = useT();
   const ytId = product.videoUrl ? youtubeId(product.videoUrl) : null;
   const slides: Slide[] = [
     { kind: "cover" },
@@ -45,7 +47,7 @@ export function ProductGallery({ product }: { product: GalleryProduct }) {
         {slide.kind === "youtube" && (
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${slide.id}?autoplay=1&rel=0`}
-            title={`Vidéo de présentation : ${product.name}`}
+            title={t(`Vidéo de présentation : ${product.name}`, `Product video: ${product.name}`)}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -69,7 +71,11 @@ export function ProductGallery({ product }: { product: GalleryProduct }) {
                   onClick={() => setIndex(i)}
                   aria-current={i === index}
                   aria-label={
-                    s.kind === "photo" ? `Voir la photo ${product.galleryFiles.indexOf(s.file) + 1}` : video ? "Voir la vidéo de présentation" : "Voir le visuel"
+                    s.kind === "photo"
+                      ? t(`Voir la photo ${product.galleryFiles.indexOf(s.file) + 1}`, `View photo ${product.galleryFiles.indexOf(s.file) + 1}`)
+                      : video
+                        ? t("Voir la vidéo de présentation", "Watch the product video")
+                        : t("Voir le visuel", "View the cover")
                   }
                   className={`relative block aspect-square w-full overflow-hidden rounded-lg border bg-surface transition-colors ${i === index ? "border-white" : "border-white/10 hover:border-white/40"}`}
                 >

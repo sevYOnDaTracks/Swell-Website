@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { CheckCircle2, Loader2, Paperclip, X } from "lucide-react";
 import { submitSupportTicket } from "@/app/actions/support";
+import { useLang, useT } from "@/components/i18n/Prefs";
 import { SUPPORT_SUBJECTS } from "@/lib/support-format";
 import type { SupportSubject } from "@/db/schema";
 
@@ -32,7 +33,10 @@ export function SupportForm({
   const [sent, setSent] = useState<{ reference: string; token: string } | null>(null);
   const [pending, start] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
-  const hint = SUPPORT_SUBJECTS.find((s) => s.value === subject)?.hint;
+  const t = useT();
+  const en = useLang() === "en";
+  const current = SUPPORT_SUBJECTS.find((s) => s.value === subject);
+  const hint = current && (en ? current.hintEn : current.hint);
   const askOrder = subject === "paiement" || subject === "abonnement" || subject === "licence";
   const askProduct = subject !== "" && subject !== "paiement" && subject !== "abonnement";
 
@@ -53,19 +57,20 @@ export function SupportForm({
     return (
       <div className="rounded-2xl border border-white/15 bg-surface p-6 sm:p-8">
         <CheckCircle2 size={28} />
-        <h2 className="mt-4 text-xl font-semibold">Demande {sent.reference} envoyée</h2>
+        <h2 className="mt-4 text-xl font-semibold">{t(`Demande ${sent.reference} envoyée`, `Request ${sent.reference} sent`)}</h2>
         <p className="mt-2 text-muted">
-          On te répond au plus vite, en général dans la journée. Tu reçois une copie par email{viewer ? "" : ", avec le lien pour suivre l'échange"}.
+          {t("On te répond au plus vite, en général dans la journée. Tu reçois une copie par email", "We'll get back to you as soon as we can, usually within the day. You'll get a copy by email")}
+          {viewer ? "" : t(", avec le lien pour suivre l'échange", ", with the link to follow the conversation")}.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href={viewer ? "/compte/support" : `/support/suivi/${sent.reference}?t=${sent.token}`}
             className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-black hover:bg-neutral-200"
           >
-            Suivre ma demande
+            {t("Suivre ma demande", "Follow my request")}
           </Link>
           <button type="button" onClick={() => setSent(null)} className="rounded-lg border border-white/15 px-5 py-2.5 text-sm hover:bg-white/5">
-            Envoyer une autre demande
+            {t("Envoyer une autre demande", "Send another request")}
           </button>
         </div>
       </div>
@@ -79,23 +84,25 @@ export function SupportForm({
 
       {viewer ? (
         <p className="text-sm text-muted">
-          Connecté en tant que <span className="text-foreground">{viewer.name}</span> ({viewer.email}). La réponse arrive dans ton espace et par email.
+          {t("Connecté en tant que ", "Signed in as ")}
+          <span className="text-foreground">{viewer.name}</span> ({viewer.email}).{" "}
+          {t("La réponse arrive dans ton espace et par email.", "The reply will arrive in your account and by email.")}
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="font-medium">Ton nom</span>
+            <span className="font-medium">{t("Ton nom", "Your name")}</span>
             <input name="name" required maxLength={80} autoComplete="name" className={field} />
           </label>
           <label className="block text-sm">
-            <span className="font-medium">Ton email</span>
-            <input name="email" type="email" required autoComplete="email" placeholder="pour recevoir la réponse" className={field} />
+            <span className="font-medium">{t("Ton email", "Your email")}</span>
+            <input name="email" type="email" required autoComplete="email" placeholder={t("pour recevoir la réponse", "to get the reply")} className={field} />
           </label>
         </div>
       )}
 
       <div>
-        <p className="text-sm font-medium">Sujet</p>
+        <p className="text-sm font-medium">{t("Sujet", "Topic")}</p>
         <div role="radiogroup" className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {SUPPORT_SUBJECTS.map((s) => (
             <label
@@ -105,7 +112,7 @@ export function SupportForm({
               }`}
             >
               <input type="radio" name="subject" value={s.value} checked={subject === s.value} onChange={() => setSubject(s.value)} className="h-4 w-4 accent-white" required />
-              {s.label}
+              {en ? s.labelEn : s.label}
             </label>
           ))}
         </div>
@@ -116,9 +123,9 @@ export function SupportForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {askProduct && (
             <label className="block text-sm">
-              <span className="font-medium">Plugin concerné</span>
+              <span className="font-medium">{t("Plugin concerné", "Which plugin")}</span>
               <select name="productId" defaultValue="" className={field}>
-                <option value="">Aucun en particulier</option>
+                <option value="">{t("Aucun en particulier", "None in particular")}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}
@@ -129,9 +136,9 @@ export function SupportForm({
           )}
           {askOrder && viewer && (
             <label className="block text-sm">
-              <span className="font-medium">Commande concernée</span>
+              <span className="font-medium">{t("Commande concernée", "Which order")}</span>
               <select name="orderId" defaultValue="" className={field}>
-                <option value="">Aucune en particulier</option>
+                <option value="">{t("Aucune en particulier", "None in particular")}</option>
                 {orders.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
@@ -144,14 +151,17 @@ export function SupportForm({
       )}
 
       <label className="block text-sm">
-        <span className="font-medium">Ton message</span>
+        <span className="font-medium">{t("Ton message", "Your message")}</span>
         <textarea
           name="body"
           required
           minLength={10}
           maxLength={5000}
           rows={6}
-          placeholder="Explique ce qui se passe : ton système (Mac / Windows), ton logiciel de musique, ce que tu as essayé…"
+          placeholder={t(
+            "Explique ce qui se passe : ton système (Mac / Windows), ton logiciel de musique, ce que tu as essayé…",
+            "Tell us what's happening: your system (Mac / Windows), your music software, what you've tried…",
+          )}
           className={`${field} resize-y`}
         />
       </label>
@@ -170,7 +180,7 @@ export function SupportForm({
             <Paperclip size={15} /> {fileName}
             <button
               type="button"
-              aria-label="Retirer la pièce jointe"
+              aria-label={t("Retirer la pièce jointe", "Remove the attachment")}
               onClick={() => {
                 if (fileInput.current) fileInput.current.value = "";
                 setFileName(null);
@@ -182,7 +192,7 @@ export function SupportForm({
           </p>
         ) : (
           <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-muted hover:text-foreground">
-            <Paperclip size={15} /> Joindre une capture d&apos;écran (facultatif)
+            <Paperclip size={15} /> {t("Joindre une capture d'écran (facultatif)", "Attach a screenshot (optional)")}
           </button>
         )}
       </div>
@@ -197,7 +207,7 @@ export function SupportForm({
         disabled={pending}
         className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
       >
-        {pending && <Loader2 size={16} className="animate-spin" />} Envoyer ma demande
+        {pending && <Loader2 size={16} className="animate-spin" />} {t("Envoyer ma demande", "Send my request")}
       </button>
     </form>
   );

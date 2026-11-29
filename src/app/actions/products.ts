@@ -106,6 +106,8 @@ export async function saveProduct(formData: FormData): Promise<Result> {
     saleEndsAt,
     shortDescription: text(formData, "shortDescription").slice(0, 160),
     description: text(formData, "description").slice(0, 5000),
+    shortDescriptionEn: text(formData, "shortDescriptionEn").slice(0, 160) || null,
+    descriptionEn: text(formData, "descriptionEn").slice(0, 5000) || null,
     genres,
     platforms: pick("platforms", PLATFORMS),
     formats: pick("formats", PLUGIN_FORMATS),

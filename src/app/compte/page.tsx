@@ -12,7 +12,10 @@ import { PaymentInstructions } from "@/components/orders/PaymentInstructions";
 import { db } from "@/db";
 import { booking, user as userTable } from "@/db/schema";
 import { formatDate, parisNow } from "@/lib/booking";
+import { makeT, type Lang } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n-server";
 import { getMyLicenses } from "@/lib/licenses";
+import { formatOrderAmount } from "@/lib/money";
 import { getOrderHistory, getPaymentDetails, getPendingOrders, getPurchases, orderSite } from "@/lib/orders";
 import { formatPrice } from "@/lib/shop-format";
 import { getBookableServices, getServiceNames } from "@/lib/offers";
@@ -20,7 +23,10 @@ import { requireUser } from "@/lib/session";
 import { getSessionFiles } from "@/lib/session-files";
 import { currentSite } from "@/lib/site-server";
 
-export const metadata = { title: "Mon espace — Swell" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Mon espace — Swell", "My account — Swell") };
+}
 
 // Logiciel de prise en main à distance (installation de plugins, aide sur l'ordinateur).
 // Liens de téléchargement directs : la page anydesk.com bloque souvent derrière une vérification Cloudflare.
@@ -29,7 +35,6 @@ const ANYDESK_DOWNLOADS = [
   { label: "macOS", href: "https://download.anydesk.com/anydesk.dmg" },
 ];
 const REMOTE_SERVICES = new Set(["plugins"]);
-const orderDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 export default function AccountPage({ searchParams }: PageProps<"/compte">) {
   return (
@@ -47,6 +52,11 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
   const firstName = user.name.split(" ")[0];
   // Site visité : plugins sur la boutique, réservations et instrumentales sur mix.
   const site = await currentSite();
+  // La partie mix. (réservations, instrumentales) reste en français.
+  const lang: Lang = site === "mix" ? "fr" : await getLang();
+  const t = makeT(lang);
+  const orderDate = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  const plural = (n: number, fr: string, frs: string, en: string, ens: string) => t(n > 1 ? frs : fr, n === 1 ? en : ens);
 
   const [upcoming, past, serviceName, bookingServices, [me], purchases, pendingOrders, orderHistory, licenses] = await Promise.all([
     db
@@ -91,7 +101,7 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
   ];
 
   return (
-    <DashboardShell user={user} title={`Salut ${firstName} 👋`} subtitle={site === "mix" ? "Retrouve ici tes réservations et tes instrumentales." : "Retrouve ici tes plugins, tes licences et tes commandes."}>
+    <DashboardShell user={user} title={t(`Salut ${firstName} 👋`, `Hi ${firstName} 👋`)} subtitle={site === "mix" ? "Retrouve ici tes réservations et tes instrumentales." : t("Retrouve ici tes plugins, tes licences et tes commandes.", "Your plugins, licences and orders, all in one place.")}>
       {!(site === "mix" ? me?.mixOnboardedAt : me?.onboardedAt) && <OnboardingTour firstName={firstName} site={site} />}
       {reservation === "ok" && (
         <p className="mb-6 flex items-center gap-2 rounded-xl border border-white/20 bg-white/[0.04] px-4 py-3 text-sm">
@@ -240,10 +250,10 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
           {site === "shop" && (
           <section id="achats" className="scroll-mt-24">
             <Card
-              title="Mes plugins"
+              title={t("Mes plugins", "My plugins")}
               action={
                 <Link href="/compte/plugins" className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground">
-                  Tout voir <ChevronRight size={14} />
+                  {t("Tout voir", "See all")} <ChevronRight size={14} />
                 </Link>
               }
             >
@@ -253,31 +263,34 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
                   className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-white/20 bg-white/[0.04] px-4 py-3 text-sm transition-colors hover:bg-white/[0.07]"
                 >
                   <span>
-                    {pending.length} commande{pending.length > 1 ? "s" : ""} en attente de paiement
+                    {pending.length}{" "}
+                    {plural(pending.length, "commande en attente de paiement", "commandes en attente de paiement", "order awaiting payment", "orders awaiting payment")}
                   </span>
                   <ChevronRight size={16} className="text-muted" />
                 </Link>
               )}
               {pluginCount === 0 && pending.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
-                  <p className="font-medium">Tu n&apos;as pas encore de plugin</p>
-                  <p className="mt-1 text-sm text-muted">Fais un tour sur la boutique : tes plugins et leurs licences arriveront ici.</p>
+                  <p className="font-medium">{t("Tu n'as pas encore de plugin", "You don't have any plugins yet")}</p>
+                  <p className="mt-1 text-sm text-muted">
+                    {t("Fais un tour sur la boutique : tes plugins et leurs licences arriveront ici.", "Have a look at the shop: your plugins and their licences will show up here.")}
+                  </p>
                   <Link
                     href="/boutique"
                     className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
                   >
-                    <ShoppingBag size={16} /> Découvrir les plugins
+                    <ShoppingBag size={16} /> {t("Découvrir les plugins", "Explore the plugins")}
                   </Link>
                 </div>
               ) : (
                 <>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     {[
-                      { value: pluginCount, label: `plugin${pluginCount > 1 ? "s" : ""}` },
-                      { value: activeKeys, label: `licence${activeKeys > 1 ? "s" : ""} active${activeKeys > 1 ? "s" : ""}` },
-                      { value: runningTrials, label: `essai${runningTrials > 1 ? "s" : ""} en cours` },
+                      { key: "plugins", value: pluginCount, label: plural(pluginCount, "plugin", "plugins", "plugin", "plugins") },
+                      { key: "keys", value: activeKeys, label: plural(activeKeys, "licence active", "licences actives", "active licence", "active licences") },
+                      { key: "trials", value: runningTrials, label: plural(runningTrials, "essai en cours", "essais en cours", "trial running", "trials running") },
                     ].map((stat) => (
-                      <div key={stat.label} className="rounded-xl border border-white/5 bg-background/40 px-2 py-3">
+                      <div key={stat.key} className="rounded-xl border border-white/5 bg-background/40 px-2 py-3">
                         <p className="text-2xl font-bold tracking-tight">{stat.value}</p>
                         <p className="text-xs text-muted">{stat.label}</p>
                       </div>
@@ -288,13 +301,13 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
                       href="/compte/plugins"
                       className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
                     >
-                      <Plug size={16} /> Mes plugins et licences
+                      <Plug size={16} /> {t("Mes plugins et licences", "My plugins and licences")}
                     </Link>
                     <Link
                       href="/boutique"
                       className="flex items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-white/10"
                     >
-                      <ShoppingBag size={16} /> Découvrir les plugins
+                      <ShoppingBag size={16} /> {t("Découvrir les plugins", "Explore the plugins")}
                     </Link>
                   </div>
                 </>
@@ -304,7 +317,14 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
           )}
 
           {history.length > 0 && (
-            <Card title="Historique des commandes" action={<span className="text-xs text-muted">{history.length} commande{history.length > 1 ? "s" : ""}</span>}>
+            <Card
+              title={t("Historique des commandes", "Order history")}
+              action={
+                <span className="text-xs text-muted">
+                  {history.length} {plural(history.length, "commande", "commandes", "order", "orders")}
+                </span>
+              }
+            >
               <ul className="-mx-3 space-y-1">
                 {history.map((o) => (
                   <li key={o.id}>
@@ -316,13 +336,13 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
                         <p className={`font-medium ${o.status === "cancelled" ? "text-muted" : ""}`}>{o.items.map((i) => i.name).join(", ")}</p>
                         <p className="mt-0.5 text-xs text-muted">
                           {orderDate.format(o.createdAt)} · <span className="font-mono">{o.reference}</span>
-                          {o.promoCode && ` · code ${o.promoCode}`}
+                          {o.promoCode && ` · ${t("code", "code")} ${o.promoCode}`}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <OrderStatusBadge status={o.status} free={o.method === "free"} gift={o.method === "gift"} />
                         <span className={`w-16 text-right font-semibold tabular-nums ${o.status === "cancelled" ? "text-muted line-through" : ""}`}>
-                          {o.method === "gift" ? "Offert" : o.totalCents === 0 ? "Gratuit" : formatPrice(o.totalCents)}
+                          {o.method === "gift" ? t("Offert", "Gift") : o.totalCents === 0 ? t("Gratuit", "Free") : formatOrderAmount(o, lang)}
                         </span>
                         <ChevronRight size={16} className="text-muted" aria-hidden />
                       </div>
@@ -375,21 +395,24 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
           </section>
           </>
           ) : (
-            <Card title="Activer un plugin">
+            <Card title={t("Activer un plugin", "Activate a plugin")}>
               <ol className="space-y-3 text-sm text-muted">
                 <li>
-                  <span className="font-medium text-foreground">1.</span> Télécharge le plugin depuis{" "}
+                  <span className="font-medium text-foreground">1.</span> {t("Télécharge le plugin depuis", "Download the plugin from")}{" "}
                   <Link href="/compte/plugins" className="text-foreground underline underline-offset-4">
-                    Mes plugins
+                    {t("Mes plugins", "My plugins")}
                   </Link>{" "}
-                  et installe-le (VST3, AU ou Standalone).
+                  {t("et installe-le (VST3, AU ou Standalone).", "and install it (VST3, AU or Standalone).")}
                 </li>
                 <li>
-                  <span className="font-medium text-foreground">2.</span> Copie ta clé de licence, juste sous le plugin.
+                  <span className="font-medium text-foreground">2.</span> {t("Copie ta clé de licence, juste sous le plugin.", "Copy your licence key, right under the plugin.")}
                 </li>
                 <li>
-                  <span className="font-medium text-foreground">3.</span> Ouvre le plugin dans ton DAW, colle la clé et clique sur Activer. Internet ne sert
-                  qu&apos;une fois.
+                  <span className="font-medium text-foreground">3.</span>{" "}
+                  {t(
+                    "Ouvre le plugin dans ton DAW, colle la clé et clique sur Activer. Internet ne sert qu'une fois.",
+                    "Open the plugin in your DAW, paste the key and click Activate. You only need internet once.",
+                  )}
                 </li>
               </ol>
             </Card>

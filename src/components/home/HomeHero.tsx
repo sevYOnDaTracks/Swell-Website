@@ -1,19 +1,25 @@
 import { ShopHero } from "@/components/landing/ShopHero";
 import { getPublicHomeSettings } from "@/lib/home";
 import { getPublishedProducts } from "@/lib/shop";
-import { formatPrice, formatPriceShort, mediaUrl, productPath, saleBadge } from "@/lib/shop-format";
+import { getPrefs } from "@/lib/i18n-server";
+import { makeT } from "@/lib/i18n";
+import { formatMoney } from "@/lib/money";
+import { localizedProduct, mediaUrl, productPath, saleBadge } from "@/lib/shop-format";
 import { lowestMonthlyCents, visibleFormulas } from "@/lib/subscription-plans";
 import { getPublicSubscriptionSettings } from "@/lib/subscriptions";
 import { HeroSlider, type HeroSlide } from "./HeroSlider";
-
-const saleEnd = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 /**
  * Premier écran de l'accueil. Les annonces viennent d'Admin → Accueil ; sans annonce réglée,
  * il montre tout seul le dernier plugin sorti, l'abonnement et les promos en cours.
  */
 export async function HomeHero() {
-  const [home, products, sub] = await Promise.all([getPublicHomeSettings(), getPublishedProducts(), getPublicSubscriptionSettings()]);
+  const [home, allProducts, sub, prefs] = await Promise.all([getPublicHomeSettings(), getPublishedProducts(), getPublicSubscriptionSettings(), getPrefs()]);
+  const { lang } = prefs;
+  const t = makeT(lang);
+  const money = (cents: number, short?: boolean) => formatMoney(cents, prefs, { short });
+  const saleEnd = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const products = allProducts.map((p) => localizedProduct(p, lang));
   const byId = new Map(products.map((p) => [p.id, p]));
   const plugins = products.filter((p) => p.type === "vst" && p.coverFile);
 
@@ -37,10 +43,10 @@ export async function HomeHero() {
     if (latest) {
       slides.push({
         id: `auto-new-${latest.id}`,
-        badge: "Nouveau",
+        badge: t("Nouveau", "New"),
         title: latest.name,
         text: latest.shortDescription,
-        ctaLabel: "Découvrir",
+        ctaLabel: t("Découvrir", "Discover"),
         href: productPath(latest),
         mode: "product",
         images: [mediaUrl(latest.coverFile!)],
@@ -51,10 +57,13 @@ export async function HomeHero() {
     if (sub.enabled && prices.length > 0) {
       slides.push({
         id: "auto-subscription",
-        badge: sub.trialDays > 0 ? `${sub.trialDays} jours gratuits` : "Abonnement",
-        title: "Tous tes plugins. Un seul pass.",
-        text: `Choisis ta formule dès ${formatPriceShort(Math.min(...prices))} par mois. Prépayé, sans engagement, sans prélèvement automatique.`,
-        ctaLabel: "Voir les formules",
+        badge: sub.trialDays > 0 ? t(`${sub.trialDays} jours gratuits`, `${sub.trialDays} days free`) : t("Abonnement", "Subscription"),
+        title: t("Tous tes plugins. Un seul pass.", "All your plugins. One pass."),
+        text: t(
+          `Choisis ta formule dès ${money(Math.min(...prices), true)} par mois. Prépayé, sans engagement, sans prélèvement automatique.`,
+          `Pick your plan from ${money(Math.min(...prices), true)} a month. Prepaid, no commitment, no automatic payments.`,
+        ),
+        ctaLabel: t("Voir les formules", "See the plans"),
         href: "/abonnement",
         mode: "mosaic",
         images: plugins.slice(0, 4).map((p) => mediaUrl(p.coverFile!)),
@@ -63,10 +72,13 @@ export async function HomeHero() {
     for (const p of products.filter((x) => x.compareAtCents && x.coverFile).slice(0, 2)) {
       slides.push({
         id: `auto-sale-${p.id}`,
-        badge: saleBadge(p.priceCents, p.compareAtCents!),
+        badge: t(saleBadge(p.priceCents, p.compareAtCents!), saleBadge(p.priceCents, p.compareAtCents!).replace(" %", "%")),
         title: p.name,
-        text: `${formatPrice(p.priceCents)} au lieu de ${formatPrice(p.compareAtCents!)}${p.saleEndsAt ? `, jusqu'au ${saleEnd.format(p.saleEndsAt)}` : ""}. ${p.shortDescription}`.trim(),
-        ctaLabel: "En profiter",
+        text: t(
+          `${money(p.priceCents)} au lieu de ${money(p.compareAtCents!)}${p.saleEndsAt ? `, jusqu'au ${saleEnd.format(p.saleEndsAt)}` : ""}. ${p.shortDescription}`,
+          `${money(p.priceCents)} instead of ${money(p.compareAtCents!)}${p.saleEndsAt ? `, until ${saleEnd.format(p.saleEndsAt)}` : ""}. ${p.shortDescription}`,
+        ).trim(),
+        ctaLabel: t("En profiter", "Grab it"),
         href: productPath(p),
         mode: "product",
         images: [mediaUrl(p.coverFile!)],

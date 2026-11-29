@@ -61,7 +61,7 @@ export async function sendBookingEmails(bookingId: string, event: Event) {
   const price = b.priceCents ? formatPrice(b.priceCents) : null;
   const instruction =
     b.priceCents && b.paymentMethod && b.paymentReference
-      ? paymentInstructionText(b.paymentMethod, b.priceCents, b.paymentReference, false)
+      ? paymentInstructionText(b.paymentMethod, { totalCents: b.priceCents }, b.paymentReference, false)
       : null;
   const methodLabel = b.paymentMethod ? (METHOD_LABELS[b.paymentMethod] ?? b.paymentMethod) : null;
 

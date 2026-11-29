@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 
 export type HeroSlide = {
   id: string;
@@ -39,6 +40,7 @@ function Cta({ href, children, primary }: { href: string; children: React.ReactN
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const t = useT();
   const count = slides.length;
   const go = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
 
@@ -52,8 +54,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <section
-      aria-roledescription="carrousel"
-      aria-label="Annonces"
+      aria-roledescription={t("carrousel", "carousel")}
+      aria-label={t("Annonces", "Announcements")}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -67,8 +69,8 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             <div
               key={s.id}
               role="group"
-              aria-roledescription="annonce"
-              aria-label={`${i + 1} sur ${count}`}
+              aria-roledescription={t("annonce", "announcement")}
+              aria-label={t(`${i + 1} sur ${count}`, `${i + 1} of ${count}`)}
               aria-hidden={!active}
               inert={!active}
               className={`col-start-1 row-start-1 transition-[opacity,filter] duration-700 ease-out ${active ? "opacity-100 blur-0" : "pointer-events-none opacity-0 blur-sm"}`}
@@ -88,7 +90,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     <Cta href={s.href} primary>
                       {s.ctaLabel} <ArrowRight size={18} />
                     </Cta>
-                    {s.href !== "/boutique" && <Cta href="/boutique">Toute la boutique</Cta>}
+                    {s.href !== "/boutique" && <Cta href="/boutique">{t("Toute la boutique", "Whole shop")}</Cta>}
                   </div>
                 </div>
                 {s.mode === "product" && s.images[0] && (
@@ -123,7 +125,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   key={s.id}
                   type="button"
                   onClick={() => go(i)}
-                  aria-label={`Annonce ${i + 1} : ${s.title}`}
+                  aria-label={t(`Annonce ${i + 1} : ${s.title}`, `Announcement ${i + 1}: ${s.title}`)}
                   aria-current={i === index}
                   className="group relative h-8 flex-1 max-w-28"
                 >
@@ -137,10 +139,10 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => go(index - 1)} aria-label="Annonce précédente" className="rounded-full border border-white/15 p-2 text-muted transition-colors hover:bg-white/10 hover:text-foreground">
+            <button type="button" onClick={() => go(index - 1)} aria-label={t("Annonce précédente", "Previous announcement")} className="rounded-full border border-white/15 p-2 text-muted transition-colors hover:bg-white/10 hover:text-foreground">
               <ChevronLeft size={18} />
             </button>
-            <button type="button" onClick={() => go(index + 1)} aria-label="Annonce suivante" className="rounded-full border border-white/15 p-2 text-muted transition-colors hover:bg-white/10 hover:text-foreground">
+            <button type="button" onClick={() => go(index + 1)} aria-label={t("Annonce suivante", "Next announcement")} className="rounded-full border border-white/15 p-2 text-muted transition-colors hover:bg-white/10 hover:text-foreground">
               <ChevronRight size={18} />
             </button>
           </div>

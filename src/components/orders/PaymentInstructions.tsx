@@ -1,9 +1,15 @@
-import { formatFcfa, isMobileMethod, METHOD_LABELS } from "@/lib/payments";
+"use client";
+
+import { useLang } from "@/components/i18n/Prefs";
+import { makeT } from "@/lib/i18n";
+import { formatMinor, orderAmount } from "@/lib/money";
+import { isMobileMethod, methodLabel } from "@/lib/payments";
 import { formatPrice } from "@/lib/shop-format";
 import { ProofUpload } from "./ProofUpload";
 
 type Props = {
-  order: { id: string; method: string; totalCents: number; reference: string; proofSentAt?: Date | null };
+  // currency / payAmount : montant payé gardé sur la commande (absent sur les réservations et les anciennes commandes).
+  order: { id: string; method: string; totalCents: number; currency?: string | null; payAmount?: number | null; reference: string; proofSentAt?: Date | null };
   paypalEmail: string | null;
   transfer: { iban: string; holder: string } | null;
   mobile?: { wave: string | null; orange_money: string | null; name: string | null };
@@ -14,23 +20,37 @@ type Props = {
 
 /** Ce que le client doit faire pour régler une commande en attente. */
 export function PaymentInstructions({ order, paypalEmail, transfer, mobile, wero, withProof = true }: Props) {
+  const lang = useLang();
+  const t = makeT(lang);
+  // Montant de la commande dans sa devise (jamais reconverti) : FCFA en mobile money, euros ou livres sinon.
+  const paid = orderAmount(order);
+  const amount = formatMinor(paid.minor, paid.currency, lang);
+  const amountLabel = t("Montant : ", "Amount: ");
   const mobileNumber = isMobileMethod(order.method) ? mobile?.[order.method] : null;
   if (mobileNumber) {
     return (
       <>
         <ol className="space-y-1.5">
           <li>
-            <span className="text-muted">1. Envoie </span>
-            <span className="font-semibold">{formatFcfa(order.totalCents)}</span>
-            <span className="text-muted"> ({formatPrice(order.totalCents)}) par {METHOD_LABELS[order.method]} au </span>
+            <span className="text-muted">{t("1. Envoie ", "1. Send ")}</span>
+            <span className="font-semibold">{amount}</span>
+            <span className="text-muted">
+              {/* Équivalent en euros, en français seulement (comme avant). */}
+              {lang === "fr" && paid.currency === "XOF" ? ` (${formatPrice(order.totalCents)})` : ""}
+              {t(` par ${methodLabel(order.method, lang)} au `, ` with ${methodLabel(order.method, lang)} to `)}
+            </span>
             <span className="font-mono font-semibold">{mobileNumber}</span>
             {mobile?.name && <span className="text-muted"> ({mobile.name})</span>}
           </li>
           <li>
-            <span className="text-muted">2. En message, si possible : </span>
+            <span className="text-muted">{t("2. En message, si possible : ", "2. In the message, if you can: ")}</span>
             <span className="font-mono font-semibold">{order.reference}</span>
           </li>
-          {withProof && <li className="text-muted">3. Fais une capture d&apos;écran de la confirmation et envoie-la ici.</li>}
+          {withProof && (
+            <li className="text-muted">
+              {t("3. Fais une capture d'écran de la confirmation et envoie-la ici.", "3. Take a screenshot of the confirmation and send it here.")}
+            </li>
+          )}
         </ol>
         {withProof && <ProofUpload orderId={order.id} sentAt={order.proofSentAt ?? null} />}
       </>
@@ -41,20 +61,25 @@ export function PaymentInstructions({ order, paypalEmail, transfer, mobile, wero
       <>
         <dl className="space-y-1">
           <div>
-            <dt className="inline text-muted">Wero : </dt>
+            <dt className="inline text-muted">Wero{t(" : ", ": ")}</dt>
             <dd className="inline break-all font-mono">{wero.id}</dd>
             {wero.name && <dd className="inline text-muted"> ({wero.name})</dd>}
           </div>
           <div>
-            <dt className="inline text-muted">Montant : </dt>
-            <dd className="inline font-semibold">{formatPrice(order.totalCents)}</dd>
+            <dt className="inline text-muted">{amountLabel}</dt>
+            <dd className="inline font-semibold">{amount}</dd>
           </div>
           <div>
-            <dt className="inline text-muted">Message à indiquer : </dt>
+            <dt className="inline text-muted">{t("Message à indiquer : ", "Message to add: ")}</dt>
             <dd className="inline font-mono font-semibold">{order.reference}</dd>
           </div>
         </dl>
-        <p className="mt-2 text-xs text-muted">Ouvre l&apos;app de ta banque (ou l&apos;app Wero), choisis Wero et envoie le montant à ce numéro.</p>
+        <p className="mt-2 text-xs text-muted">
+          {t(
+            "Ouvre l'app de ta banque (ou l'app Wero), choisis Wero et envoie le montant à ce numéro.",
+            "Open your banking app (or the Wero app), choose Wero and send the amount to this number.",
+          )}
+        </p>
       </>
     );
   }
@@ -63,26 +88,34 @@ export function PaymentInstructions({ order, paypalEmail, transfer, mobile, wero
       <>
         <dl className="space-y-1">
           <div>
-            <dt className="inline text-muted">Adresse PayPal : </dt>
+            <dt className="inline text-muted">{t("Adresse PayPal : ", "PayPal address: ")}</dt>
             <dd className="inline break-all font-mono">{paypalEmail}</dd>
           </div>
           <div>
-            <dt className="inline text-muted">Montant : </dt>
-            <dd className="inline font-semibold">{formatPrice(order.totalCents)}</dd>
+            <dt className="inline text-muted">{amountLabel}</dt>
+            <dd className="inline font-semibold">{amount}</dd>
+            {paid.currency === "GBP" && <dd className="inline text-muted">{t(" (en livres sterling, GBP)", " (in pounds, GBP)")}</dd>}
           </div>
           <div>
-            <dt className="inline text-muted">Message à indiquer : </dt>
+            <dt className="inline text-muted">{t("Message à indiquer : ", "Message to add: ")}</dt>
             <dd className="inline font-mono font-semibold">{order.reference}</dd>
           </div>
         </dl>
-        <p className="mt-2 text-xs text-muted">Choisis le paiement de biens ou services s&apos;il t&apos;est proposé.</p>
+        <p className="mt-2 text-xs text-muted">
+          {paid.currency === "GBP"
+            ? t(
+                "Envoie le montant en livres sterling (GBP). Choisis le paiement de biens ou services s'il t'est proposé.",
+                "Send the amount in pounds (GBP). Choose goods or services if PayPal asks.",
+              )
+            : t("Choisis le paiement de biens ou services s'il t'est proposé.", "Choose goods or services if PayPal asks.")}
+        </p>
         <a
           href="https://www.paypal.com/myaccount/transfer/homepage/pay"
           target="_blank"
           rel="noopener noreferrer"
           className="mt-3 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
         >
-          Ouvrir PayPal
+          {t("Ouvrir PayPal", "Open PayPal")}
         </a>
       </>
     );
@@ -91,19 +124,19 @@ export function PaymentInstructions({ order, paypalEmail, transfer, mobile, wero
     return (
       <dl className="space-y-1">
         <div>
-          <dt className="inline text-muted">Bénéficiaire : </dt>
+          <dt className="inline text-muted">{t("Bénéficiaire : ", "Account holder: ")}</dt>
           <dd className="inline">{transfer.holder}</dd>
         </div>
         <div>
-          <dt className="inline text-muted">IBAN : </dt>
+          <dt className="inline text-muted">IBAN{t(" : ", ": ")}</dt>
           <dd className="inline break-all font-mono">{transfer.iban}</dd>
         </div>
         <div>
-          <dt className="inline text-muted">Montant : </dt>
-          <dd className="inline font-semibold">{formatPrice(order.totalCents)}</dd>
+          <dt className="inline text-muted">{amountLabel}</dt>
+          <dd className="inline font-semibold">{amount}</dd>
         </div>
         <div>
-          <dt className="inline text-muted">Libellé à indiquer : </dt>
+          <dt className="inline text-muted">{t("Libellé à indiquer : ", "Payment reference: ")}</dt>
           <dd className="inline font-mono font-semibold">{order.reference}</dd>
         </div>
       </dl>

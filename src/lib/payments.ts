@@ -18,11 +18,37 @@ export const METHOD_LABELS: Record<string, string> = {
   gift: "Offert par Swell",
 };
 
+const METHOD_LABELS_EN: Record<string, string> = {
+  ...METHOD_LABELS,
+  transfer: "Bank transfer",
+  free: "None (free)",
+  gift: "Gift from Swell",
+};
+
+/** Nom du moyen de paiement dans la langue du client (METHOD_LABELS reste le libellé français de l'admin). */
+export const methodLabel = (method: string, lang: "fr" | "en") => (lang === "en" ? METHOD_LABELS_EN : METHOD_LABELS)[method] ?? method;
+
+const METHOD_HINTS: Record<PayMethod, { fr: string; en: string }> = {
+  paypal: { fr: "Compte PayPal ou carte", en: "PayPal account or card" },
+  wero: { fr: "Depuis l'app de ta banque", en: "From your banking app" },
+  transfer: { fr: "Virement bancaire (IBAN)", en: "Bank transfer (IBAN)" },
+  wave: { fr: "Mobile money · Côte d'Ivoire", en: "Mobile money · Ivory Coast" },
+  orange_money: { fr: "Mobile money · Côte d'Ivoire", en: "Mobile money · Ivory Coast" },
+};
+
+/** Petite aide sous chaque moyen de paiement, dans la langue du client. */
+export const methodHint = (method: PayMethod, lang: "fr" | "en") => METHOD_HINTS[method][lang];
+
 /** Ouverture de chaque moyen de paiement (réglée sur le serveur). */
 export type PaymentOptions = Record<PayMethod, boolean>;
 
 /** Ordre d'affichage des moyens de paiement. */
 export const METHOD_ORDER: PayMethod[] = ["wave", "orange_money", "paypal", "wero", "transfer"];
+
+/** Ordre selon la devise du visiteur : PayPal d'abord pour la livre (seul moyen pratique depuis le Royaume-Uni), sinon l'ordre habituel. */
+export function methodOrderFor(currency: string): PayMethod[] {
+  return currency === "GBP" ? ["paypal", "wero", "transfer", "wave", "orange_money"] : METHOD_ORDER;
+}
 
 // Taux fixe euro / franc CFA (BCEAO). Arrondi aux 5 FCFA supérieurs.
 export const EUR_TO_XOF = 655.957;

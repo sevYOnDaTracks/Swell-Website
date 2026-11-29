@@ -10,6 +10,9 @@ import { getAdminOrderCounts, getAdminOrders, getPaymentOptions } from "@/lib/or
 import { formatFcfa, isMobileMethod, METHOD_LABELS } from "@/lib/payments";
 import { requireAdmin } from "@/lib/session";
 import { formatPrice } from "@/lib/shop-format";
+import { formatOrderAmount } from "@/lib/money";
+import { getRates } from "@/lib/i18n-server";
+import { CurrencyRateForm } from "@/components/admin/CurrencyRateForm";
 
 export const metadata = { title: "Commandes — Swell" };
 
@@ -57,9 +60,10 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/commandes"
   const tab: Tab = TABS.some((t) => t.value === asked) ? (asked as Tab) : "pending";
   const q = readParam(params, "q");
   const method = readParam(params, "paiement");
-  const [{ orders, total }, counts] = await Promise.all([
+  const [{ orders, total }, counts, rates] = await Promise.all([
     getAdminOrders({ q, status: tab === "all" ? "" : tab, method, limit: PAGE_SIZE, offset }),
     getAdminOrderCounts(),
+    getRates(),
   ]);
   const paymentsOpen = Object.values(getPaymentOptions()).some(Boolean);
   // Les onglets gardent la recherche et le filtre de paiement, et repartent de la première page.
@@ -73,6 +77,8 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/commandes"
           BANK_TRANSFER_IBAN et BANK_TRANSFER_HOLDER, ne sont pas réglés sur le serveur.
         </p>
       )}
+
+      <CurrencyRateForm gbpPerEur={rates.gbpPerEur} />
 
       <nav aria-label="Statut des commandes" className="mb-5 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none]">
         {TABS.map((t) => {
@@ -168,8 +174,15 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/commandes"
                 </div>
 
                 <div className="lg:text-right">
-                  <p className="text-xl font-bold tracking-tight tabular-nums">{o.method === "gift" ? "Offert" : formatPrice(o.totalCents)}</p>
-                  {mobile && <p className="text-sm text-muted tabular-nums">{formatFcfa(o.totalCents)}</p>}
+                  {/* Montant demandé au client, dans sa devise ; l'équivalent en euros sert au chiffre des ventes. */}
+                  <p className="text-xl font-bold tracking-tight tabular-nums">
+                    {o.method === "gift" ? "Offert" : o.currency && o.currency !== "EUR" ? formatOrderAmount(o, "fr") : formatPrice(o.totalCents)}
+                  </p>
+                  {o.method !== "gift" && o.currency && o.currency !== "EUR" ? (
+                    <p className="text-sm text-muted tabular-nums">≈ {formatPrice(o.totalCents)}</p>
+                  ) : (
+                    mobile && <p className="text-sm text-muted tabular-nums">{formatFcfa(o.totalCents)}</p>
+                  )}
                 </div>
 
                 <div className="text-sm">
@@ -199,7 +212,7 @@ async function OrdersContent({ searchParams }: Pick<PageProps<"/admin/commandes"
                       orderId={o.id}
                       reference={o.reference}
                       clientName={o.clientName}
-                      amount={o.method === "gift" ? "offerte" : formatPrice(o.totalCents)}
+                      amount={o.method === "gift" ? "offerte" : o.currency && o.currency !== "EUR" ? formatOrderAmount(o, "fr") : formatPrice(o.totalCents)}
                       items={o.items.map((i) => i.name)}
                       status={o.status}
                       gift={o.method === "gift"}

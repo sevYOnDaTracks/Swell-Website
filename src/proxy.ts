@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { CURRENCY_COOKIE, detectPrefs, LANG_COOKIE, PREFS_MAX_AGE } from "@/lib/i18n";
 import { isMixHost, matchesPath, MIX_ONLY_PATHS, MIX_URL, SHOP_ONLY_PATHS, SHOP_URL } from "@/lib/sites";
 
 const PROTECTED = ["/compte", "/admin", "/reserver"];
@@ -27,7 +28,24 @@ export function proxy(request: NextRequest) {
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
   }
-  return migrateSessionCookie(request, NextResponse.next());
+  return rememberPrefs(request, migrateSessionCookie(request, NextResponse.next()));
+}
+
+// Première visite : langue et devise devinées à partir du navigateur (src/lib/i18n.ts), gardées en cookie
+// pour que la page et le navigateur voient les mêmes. Un cookie déjà là (choix du visiteur) n'est jamais remplacé.
+function rememberPrefs(request: NextRequest, response: NextResponse) {
+  if (request.cookies.has(LANG_COOKIE) && request.cookies.has(CURRENCY_COOKIE)) return response;
+  const guess = detectPrefs({
+    acceptLanguage: request.headers.get("accept-language"),
+    userAgent: request.headers.get("user-agent"),
+    country: request.headers.get("cf-ipcountry") ?? request.headers.get("x-country-code"),
+  });
+  const host = request.headers.get("host") ?? "";
+  const domain = host.endsWith("swell-audio.fr") ? "; Domain=swell-audio.fr" : "";
+  const attrs = `Path=/; Max-Age=${PREFS_MAX_AGE}; SameSite=Lax${domain}`;
+  if (!request.cookies.has(LANG_COOKIE)) response.headers.append("Set-Cookie", `${LANG_COOKIE}=${guess.lang}; ${attrs}`);
+  if (!request.cookies.has(CURRENCY_COOKIE)) response.headers.append("Set-Cookie", `${CURRENCY_COOKIE}=${guess.currency}; ${attrs}`);
+  return response;
 }
 
 // Connexions ouvertes avant le passage à deux adresses : leur cookie ne vaut que pour swell-audio.fr,

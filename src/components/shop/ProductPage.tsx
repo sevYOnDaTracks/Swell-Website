@@ -18,22 +18,33 @@ import { pageMeta, productJsonLd, productUrl } from "@/lib/seo";
 import { getProductBySlug } from "@/lib/shop";
 import { cheapestFormulaFor, findFormula, formulaIncludes } from "@/lib/subscription-plans";
 import { getPublicSubscriptionSettings } from "@/lib/subscriptions";
-import { fileFormat, formatBytes, formatLabel, formatPrice, formatPriceShort, isInstrumental, mediaUrl, platformLabel, productPath, productTypeLabels } from "@/lib/shop-format";
+import { fileFormat, formatBytes, formatLabel, isInstrumental, localizedProduct, mediaUrl, platformLabel, productPath, productTypeLabel } from "@/lib/shop-format";
+import { makeT, type Lang } from "@/lib/i18n";
+import { getLang, getPrefs } from "@/lib/i18n-server";
+import { formatMoney } from "@/lib/money";
 import { MIX_URL, SHOP_URL, type Site } from "@/lib/sites";
 
 // Fiche produit, partagée par swell-audio.fr/boutique/<slug> (plugins, sons)
 // et mix.swell-audio.fr/instrumentales/<slug> (instrumentales).
 
-const saleEndFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const saleEndFormat = (lang: Lang) =>
+  new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+
+/** Taille de fichier dans la langue du visiteur (« 12,5 Mo » / « 12.5 MB »). */
+const fileSize = (bytes: number, lang: Lang) =>
+  lang === "en" ? formatBytes(bytes).replace(",", ".").replace(/ ([KMG])o$/, " $1B") : formatBytes(bytes);
 
 export async function productMetadata(slug: string) {
-  const product = await getProductBySlug(slug);
-  if (!product) return { title: "Produit introuvable — Swell", robots: { index: false } };
+  const [found, lang] = await Promise.all([getProductBySlug(slug), getLang()]);
+  const t = makeT(lang);
+  if (!found) return { title: t("Produit introuvable — Swell", "Product not found — Swell"), robots: { index: false } };
+  const product = localizedProduct(found, lang);
   return pageMeta({
     url: productUrl(product),
     title: `${product.name} — Swell`,
     description: product.shortDescription || undefined,
     image: product.coverFile ? `${SHOP_URL}${mediaUrl(product.coverFile)}` : undefined,
+    lang,
   });
 }
 
@@ -54,7 +65,8 @@ export function ProductPage({ slug, site }: { slug: Promise<string>; site: Site 
 
 /** Rappel de l'abonnement sur la fiche d'un plugin, quand il est ouvert. */
 async function AllAccessNote({ productId }: { productId: string }) {
-  const settings = await getPublicSubscriptionSettings();
+  const [settings, prefs] = await Promise.all([getPublicSubscriptionSettings(), getPrefs()]);
+  const t = makeT(prefs.lang);
   // La formule la moins chère qui comprend ce plugin.
   const best = settings.enabled ? cheapestFormulaFor(settings, productId) : null;
   if (!best) return null;
@@ -65,10 +77,14 @@ async function AllAccessNote({ productId }: { productId: string }) {
     >
       <Crown size={18} className="shrink-0" />
       <span>
-        Inclus dans l&apos;abonnement <strong>{best.formula.name}</strong>
-        {best.formula.allPlugins ? " avec tous les plugins Swell" : ""}, dès {formatPriceShort(best.monthly)} par mois
+        {t("Inclus dans l'abonnement", "Included in the")} <strong>{best.formula.name}</strong>
+        {t("", " subscription")}
+        {best.formula.allPlugins ? t(" avec tous les plugins Swell", " with every Swell plugin") : ""}
+        {t(", dès ", ", from ")}
+        {formatMoney(best.monthly, prefs, { short: true })}
+        {t(" par mois", " a month")}
         {settings.trialDays > 0 && formulaIncludes(findFormula(settings, settings.trialFormulaId) ?? best.formula, productId)
-          ? ` · ${settings.trialDays} jours d'essai gratuit`
+          ? t(` · ${settings.trialDays} jours d'essai gratuit`, ` · ${settings.trialDays}-day free trial`)
           : ""}
         .
       </span>
@@ -81,8 +97,11 @@ async function ResolvedDetail({ slug, site }: { slug: Promise<string>; site: Sit
 }
 
 async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
-  const product = await getProductBySlug(slug);
-  if (!product) notFound();
+  const [found, lang] = await Promise.all([getProductBySlug(slug), getLang()]);
+  if (!found) notFound();
+  const t = makeT(lang);
+  // Descriptions dans la langue du visiteur (l'anglais quand il est rempli).
+  const product = localizedProduct(found, lang);
   const beat = isInstrumental(product.type);
   // Instrumentales sur mix.swell-audio.fr, le reste sur swell-audio.fr.
   if (beat && site === "shop") redirect(`${MIX_URL}/instrumentales/${product.slug}`);
@@ -91,15 +110,15 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
 
   return (
     <>
-      <JsonLd data={productJsonLd(product)} />
+      <JsonLd data={productJsonLd(found)} />
       <Link href={listHref} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-        <ArrowLeft size={16} /> {beat ? "Instrumentales" : "Boutique"}
+        <ArrowLeft size={16} /> {beat ? t("Instrumentales", "Instrumentals") : t("Boutique", "Shop")}
       </Link>
       <article className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
         <ProductGallery product={product} />
 
         <div>
-          <p className="text-sm text-muted">{productTypeLabels[product.type]}</p>
+          <p className="text-sm text-muted">{productTypeLabel(product.type, lang)}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{product.name}</h1>
           {!beat && (
             <Suspense fallback={null}>
@@ -114,13 +133,13 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
               <div>
                 {product.platforms.length > 0 && (
                   <p>
-                    <span className="text-muted">Compatible :</span> {product.platforms.map(platformLabel).join(" · ")}
-                    {product.platforms.length === 1 && " uniquement"}
+                    <span className="text-muted">{t("Compatible :", "Works on:")}</span> {product.platforms.map(platformLabel).join(" · ")}
+                    {product.platforms.length === 1 && t(" uniquement", " only")}
                   </p>
                 )}
                 {product.formats.length > 0 && (
                   <p className="mt-0.5">
-                    <span className="text-muted">Formats :</span> {product.formats.map(formatLabel).join(", ")}
+                    <span className="text-muted">{t("Formats :", "Formats:")}</span> {product.formats.map(formatLabel).join(", ")}
                   </p>
                 )}
               </div>
@@ -133,13 +152,13 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
               <p>
                 {product.bpm && (
                   <>
-                    <span className="text-muted">Tempo :</span> {product.bpm} BPM
+                    <span className="text-muted">{t("Tempo :", "Tempo:")}</span> {product.bpm} BPM
                   </>
                 )}
                 {product.bpm && product.musicalKey && <span className="text-muted"> · </span>}
                 {product.musicalKey && (
                   <>
-                    <span className="text-muted">Tonalité :</span> {product.musicalKey}
+                    <span className="text-muted">{t("Tonalité :", "Key:")}</span> {product.musicalKey}
                   </>
                 )}
               </p>
@@ -165,8 +184,8 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
             <div className="mt-6 flex items-center gap-4 rounded-2xl border border-white/5 bg-surface p-4">
               <PreviewButton src={mediaUrl(product.previewFile)} label={product.name} size="lg" />
               <div>
-                <p className="font-medium">Écouter l&apos;extrait</p>
-                <p className="text-sm text-muted">{beat ? "Extrait de la prod" : "Aperçu du rendu du pack"}</p>
+                <p className="font-medium">{t("Écouter l'extrait", "Listen to the preview")}</p>
+                <p className="text-sm text-muted">{beat ? t("Extrait de la prod", "Snippet of the beat") : t("Aperçu du rendu du pack", "A taste of how it sounds")}</p>
               </div>
             </div>
           )}
@@ -177,24 +196,24 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
             </p>
             {product.compareAtCents && (
               <p className="mt-1 text-sm font-medium text-foreground/90">
-                {product.saleLabel ?? "Prix promo"}
-                {product.saleEndsAt ? ` jusqu'au ${saleEndFormat.format(product.saleEndsAt)}` : ""}
+                {product.saleLabel ?? t("Prix promo", "Sale price")}
+                {product.saleEndsAt ? t(` jusqu'au ${saleEndFormat(lang).format(product.saleEndsAt)}`, ` until ${saleEndFormat(lang).format(product.saleEndsAt)}`) : ""}
               </p>
             )}
             {product.installerMacFile || product.installerWinFile ? (
               <p className="mt-1 text-sm text-muted">
-                Installateur{" "}
-                {[product.installerMacFile && "Mac", product.installerWinFile && "Windows"].filter(Boolean).join(" et ")} : un clic et
-                c&apos;est installé.{" "}
+                {lang === "en"
+                  ? `${[product.installerMacFile && "Mac", product.installerWinFile && "Windows"].filter(Boolean).join(" and ")} installer: one click and it's installed.`
+                  : `Installateur ${[product.installerMacFile && "Mac", product.installerWinFile && "Windows"].filter(Boolean).join(" et ")} : un clic et c'est installé.`}{" "}
                 <Link href="/boutique/aide" className="underline hover:text-foreground">
-                  Aide
+                  {t("Aide", "Help")}
                 </Link>
               </p>
             ) : (
               product.downloadName && (
                 <p className="mt-1 text-sm text-muted">
-                  Téléchargement : {fileFormat(product.downloadName)}
-                  {product.downloadSize ? ` · ${formatBytes(product.downloadSize)}` : ""}
+                  {t("Téléchargement :", "Download:")} {fileFormat(product.downloadName)}
+                  {product.downloadSize ? ` · ${fileSize(product.downloadSize, lang)}` : ""}
                 </p>
               )
             )}
@@ -207,9 +226,11 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
                     installers={{ mac: product.installerMacSize, win: product.installerWinSize }}
                   />
                 ) : (
-                  <p className="mt-4 rounded-lg border border-white/10 px-4 py-3 text-center text-sm text-muted">Bientôt disponible</p>
+                  <p className="mt-4 rounded-lg border border-white/10 px-4 py-3 text-center text-sm text-muted">{t("Bientôt disponible", "Coming soon")}</p>
                 )}
-                <p className="mt-3 text-xs text-muted">Avec un compte gratuit. Ton fichier reste ensuite disponible dans ton espace.</p>
+                <p className="mt-3 text-xs text-muted">
+                  {t("Avec un compte gratuit. Ton fichier reste ensuite disponible dans ton espace.", "With a free account. Your file then stays available in your account.")}
+                </p>
               </>
             ) : (
               <>
@@ -218,8 +239,8 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
                   <TrialButton productId={product.id} path={productPath(product)} days={product.trialDays} />
                 )}
                 <p className="mt-3 text-xs text-muted">
-                  Téléchargement depuis ton espace après réception du paiement.
-                  {product.type === "vst" && !!product.trialDays && " Essai : avec un compte gratuit, une fois par plugin."}
+                  {t("Téléchargement depuis ton espace après réception du paiement.", "Download from your account once payment is received.")}
+                  {product.type === "vst" && !!product.trialDays && t(" Essai : avec un compte gratuit, une fois par plugin.", " Trial: with a free account, once per plugin.")}
                 </p>
                 {product.type === "vst" && <AllAccessNote productId={product.id} />}
               </>
@@ -229,7 +250,7 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
       </article>
       {product.description && (
         <section className="mt-16 border-t border-white/10 pt-10">
-          <h2 className="text-2xl font-bold tracking-tight">Description</h2>
+          <h2 className="text-2xl font-bold tracking-tight">{t("Description", "Description")}</h2>
           <CollapsibleDescription text={product.description} />
         </section>
       )}

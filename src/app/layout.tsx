@@ -3,6 +3,7 @@ import { Bebas_Neue, Geist, Geist_Mono, Unbounded } from "next/font/google";
 import { Suspense } from "react";
 import { PageViews } from "@/components/analytics/PageViews";
 import { EmailVerificationPrompt } from "@/components/auth/EmailVerificationPrompt";
+import { PrefsRoot } from "@/components/i18n/PrefsRoot";
 import { SHOP_URL } from "@/lib/sites";
 import { SHARE_IMAGE } from "@/lib/seo";
 import "./globals.css";
@@ -47,8 +48,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${condensed.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
-        <EmailVerificationPrompt />
+        {/* Langue et devise du visiteur (cookies) : toute la page est rendue à la demande. */}
+        <Suspense>
+          <PrefsRoot>
+            {children}
+            <EmailVerificationPrompt />
+          </PrefsRoot>
+        </Suspense>
         <Suspense>
           <PageViews />
         </Suspense>

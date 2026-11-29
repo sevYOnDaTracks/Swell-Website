@@ -2,17 +2,20 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { authClient, nextPath } from "@/lib/auth-client";
+import { useT } from "@/components/i18n/Prefs";
 import { FormError } from "./AuthShell";
 
-const OAUTH_ERRORS: Record<string, string> = {
-  access_denied: "Connexion Google annulée.",
-  account_not_linked: "Ce compte Google n'a pas pu être relié à ton compte existant.",
+const OAUTH_ERRORS: Record<string, [fr: string, en: string]> = {
+  access_denied: ["Connexion Google annulée.", "Google sign-in cancelled."],
+  account_not_linked: ["Ce compte Google n'a pas pu être relié à ton compte existant.", "This Google account couldn't be linked to your existing account."],
 };
 
 export function GoogleButton({ label }: { label: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retried, setRetried] = useState(false);
+  const t = useT();
+  const failed = t("La connexion avec Google a échoué, réessaie.", "Google sign-in failed, try again.");
 
   // Better Auth renvoie ici avec ?error=... si la connexion Google échoue.
   const urlError = useSyncExternalStore(
@@ -21,7 +24,7 @@ export function GoogleButton({ label }: { label: string }) {
     () => null,
   );
   const message =
-    error ?? (urlError && !retried ? (OAUTH_ERRORS[urlError] ?? "La connexion avec Google a échoué, réessaie.") : null);
+    error ?? (urlError && !retried ? (OAUTH_ERRORS[urlError] ? t(...OAUTH_ERRORS[urlError]) : failed) : null);
 
   async function signIn() {
     setPending(true);
@@ -37,8 +40,8 @@ export function GoogleButton({ label }: { label: string }) {
       setPending(false);
       setError(
         error.code === "PROVIDER_NOT_FOUND"
-          ? "La connexion Google n'est pas encore configurée."
-          : "La connexion avec Google a échoué, réessaie.",
+          ? t("La connexion Google n'est pas encore configurée.", "Google sign-in isn't set up yet.")
+          : failed,
       );
     }
   }
@@ -52,12 +55,12 @@ export function GoogleButton({ label }: { label: string }) {
         className="flex w-full items-center justify-center gap-3 rounded-lg border border-white/15 bg-white/[0.03] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-white/[0.08] disabled:opacity-60"
       >
         <GoogleLogo />
-        {pending ? "Redirection…" : label}
+        {pending ? t("Redirection…", "Redirecting…") : label}
       </button>
       <FormError message={message} />
       <div className="flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-white/10" />
-        ou avec ton email
+        {t("ou avec ton email", "or with your email")}
         <span className="h-px flex-1 bg-white/10" />
       </div>
     </div>

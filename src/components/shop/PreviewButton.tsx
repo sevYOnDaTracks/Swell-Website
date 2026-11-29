@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 
 // Un seul extrait joue à la fois sur toute la page.
 let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
 
 export function PreviewButton({ src, label, size = "md" }: { src: string; label: string; size?: "md" | "lg" }) {
   const [playing, setPlaying] = useState(false);
+  const t = useT();
 
   useEffect(() => () => {
     if (current?.audio.src.endsWith(src)) current.stop();
@@ -35,7 +37,7 @@ export function PreviewButton({ src, label, size = "md" }: { src: string; label:
     <button
       type="button"
       onClick={toggle}
-      aria-label={playing ? `Mettre en pause ${label}` : `Écouter ${label}`}
+      aria-label={playing ? t(`Mettre en pause ${label}`, `Pause ${label}`) : t(`Écouter ${label}`, `Play ${label}`)}
       className={`flex ${dims} shrink-0 items-center justify-center rounded-full bg-white text-black shadow-lg shadow-black/40 transition-transform hover:scale-105`}
     >
       {playing ? <Pause size={size === "lg" ? 22 : 18} fill="currentColor" /> : <Play size={size === "lg" ? 22 : 18} fill="currentColor" className="ml-0.5" />}

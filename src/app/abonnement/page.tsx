@@ -7,19 +7,29 @@ import { AnnouncementBar } from "@/components/home/AnnouncementBar";
 import { toCardPlugin } from "@/components/subscription/FormulaCard";
 import { PricingTable, type PricingFormula, type Viewer } from "@/components/subscription/PricingTable";
 import { subscriptionFaq } from "@/lib/content";
+import { makeT, type Translator } from "@/lib/i18n";
+import { getPrefs, getT } from "@/lib/i18n-server";
+import { formatMoney } from "@/lib/money";
 import { getPaymentOptions } from "@/lib/orders";
 import { getCurrentUser } from "@/lib/session";
 import { getSubscribablePlugins } from "@/lib/shop";
-import { formatPrice, formatPriceShort } from "@/lib/shop-format";
-import { formulaIncludes, lowestMonthlyCents, SUBSCRIPTION_NAME, visibleFormulas } from "@/lib/subscription-plans";
+import { localizedProduct } from "@/lib/shop-format";
+import { formulaIncludes, lowestMonthlyCents, subscriptionName, visibleFormulas } from "@/lib/subscription-plans";
 import { getPublicSubscriptionSettings, getSubscription } from "@/lib/subscriptions";
 
-export const metadata = {
-  title: `${SUBSCRIPTION_NAME} — les plugins Swell en formule prépayée`,
-  description: "Les plugins Swell en abonnement prépayé : choisis ta formule, sans engagement ni prélèvement automatique.",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return {
+    title: t(`${subscriptionName("fr")} — les plugins Swell en formule prépayée`, `${subscriptionName("en")} — Swell plugins on a prepaid plan`),
+    description: t(
+      "Les plugins Swell en abonnement prépayé : choisis ta formule, sans engagement ni prélèvement automatique.",
+      "Swell plugins on a prepaid subscription: pick your plan, no commitment and no automatic charges.",
+    ),
+  };
+}
 
-const longDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+const longDate = (lang: "fr" | "en") =>
+  new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 
 export default function SubscriptionPage() {
   return (
@@ -37,13 +47,15 @@ export default function SubscriptionPage() {
   );
 }
 
-const STEPS = [
-  ["Choisis ta formule", "Un pass d'un mois ou d'un an, selon les plugins qu'il te faut."],
-  ["Paie avec ta référence", "PayPal, Wero, virement, Wave ou Orange Money, comme une commande."],
-  ["Tes plugins s'activent", "Dès que le paiement est vérifié : téléchargements et clés dans ton espace."],
+const steps = (t: Translator) => [
+  [t("Choisis ta formule", "Pick your plan"), t("Un pass d'un mois ou d'un an, selon les plugins qu'il te faut.", "A one-month or one-year pass, depending on the plugins you need.")],
+  [t("Paie avec ta référence", "Pay with your reference"), t("PayPal, Wero, virement, Wave ou Orange Money, comme une commande.", "PayPal, Wero, bank transfer, Wave or Orange Money, just like an order.")],
+  [t("Tes plugins s'activent", "Your plugins switch on"), t("Dès que le paiement est vérifié : téléchargements et clés dans ton espace.", "As soon as the payment is checked: downloads and keys in your account.")],
 ];
 
 async function SubscriptionContent() {
+  const prefs = await getPrefs();
+  const t = makeT(prefs.lang);
   const settings = await getPublicSubscriptionSettings();
   const formulas = visibleFormulas(settings);
   const prices = formulas.flatMap((f) => lowestMonthlyCents(settings, f) ?? []);
@@ -57,25 +69,28 @@ async function SubscriptionContent() {
         <h1 className="font-condensed text-6xl leading-[0.95] tracking-tight text-balance uppercase sm:text-7xl lg:text-[5.5rem]">
           {everything ? (
             <>
-              Tous tes plugins.
+              {t("Tous tes plugins.", "All your plugins.")}
               <br />
-              Un seul pass.
+              {t("Un seul pass.", "One pass.")}
             </>
           ) : (
             <>
-              Tes plugins.
+              {t("Tes plugins.", "Your plugins.")}
               <br />
-              En un pass.
+              {t("En un pass.", "In one pass.")}
             </>
           )}
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-foreground/85">
-          Prépayé, sans engagement et sans prélèvement automatique
-          {settings.enabled && fromCents ? `, dès ${formatPriceShort(fromCents)} par mois` : ""}. Tu prolonges quand tu veux.
+          {t("Prépayé, sans engagement et sans prélèvement automatique", "Prepaid, no commitment and no automatic charges")}
+          {settings.enabled && fromCents
+            ? t(`, dès ${formatMoney(fromCents, prefs, { short: true })} par mois`, `, from ${formatMoney(fromCents, prefs, { short: true })} a month`)
+            : ""}
+          . {t("Tu prolonges quand tu veux.", "Extend whenever you like.")}
         </p>
         {settings.enabled && settings.trialDays > 0 && trialFormula && (
           <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-1.5 text-sm">
-            <FlaskConical size={15} /> {settings.trialDays} jours d&apos;essai gratuit sur {trialFormula.name}
+            <FlaskConical size={15} /> {t(`${settings.trialDays} jours d'essai gratuit sur ${trialFormula.name}`, `${settings.trialDays}-day free trial of ${trialFormula.name}`)}
           </p>
         )}
       </section>
@@ -88,9 +103,9 @@ async function SubscriptionContent() {
 
       <section className="border-y border-white/5 bg-surface/40 py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="font-condensed text-5xl leading-none tracking-tight uppercase">Comment ça marche</h2>
+          <h2 className="font-condensed text-5xl leading-none tracking-tight uppercase">{t("Comment ça marche", "How it works")}</h2>
           <ol className="mt-10 grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
-            {STEPS.map(([title, body], i) => (
+            {steps(t).map(([title, body], i) => (
               <li key={title} className="border-t border-white/15 pt-5">
                 <p className="font-condensed text-3xl leading-none text-muted tabular-nums">{i + 1}</p>
                 <h3 className="mt-3 text-lg font-semibold">{title}</h3>
@@ -112,15 +127,16 @@ async function Pricing() {
   const user = await getCurrentUser();
   const settings = await getPublicSubscriptionSettings();
   const sub = user ? await getSubscription(user.id) : null;
+  const { lang } = await getPrefs();
   const viewer: Viewer = {
     loggedIn: !!user,
     trialUsed: sub?.trialUsed ?? false,
-    access: (sub?.formulas ?? []).map((f) => ({ formulaId: f.formulaId, name: f.name, state: f.state, endsLabel: longDate.format(f.endsAt) })),
+    access: (sub?.formulas ?? []).map((f) => ({ formulaId: f.formulaId, name: f.name, state: f.state, endsLabel: longDate(lang).format(f.endsAt) })),
   };
   const plugins = await getSubscribablePlugins();
   const formulas: PricingFormula[] = visibleFormulas(settings).map((f) => ({
     formula: f,
-    plugins: plugins.filter((p) => formulaIncludes(f, p.id)).map(toCardPlugin),
+    plugins: plugins.filter((p) => formulaIncludes(f, p.id)).map((p) => toCardPlugin(localizedProduct(p, lang))),
   }));
   return <PricingTable settings={settings} formulas={formulas} payments={getPaymentOptions()} viewer={viewer} />;
 }

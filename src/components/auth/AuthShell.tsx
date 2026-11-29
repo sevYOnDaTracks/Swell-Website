@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/landing/Logo";
+import { T } from "@/components/i18n/Prefs";
 
 export function AuthShell({
   title,
@@ -28,7 +29,7 @@ export function AuthShell({
         <p className="mt-6 text-center text-sm text-muted">{footer}</p>
         <p className="mt-2 text-center text-xs">
           <Link href="/" className="text-muted/70 hover:text-foreground">
-            ← Retour au site
+            ← <T fr="Retour au site" en="Back to the site" />
           </Link>
         </p>
       </div>
@@ -58,7 +59,7 @@ export function SubmitButton({ pending, children }: { pending: boolean; children
       disabled={pending}
       className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {pending ? "Un instant…" : children}
+      {pending ? <T fr="Un instant…" en="One moment…" /> : children}
     </button>
   );
 }

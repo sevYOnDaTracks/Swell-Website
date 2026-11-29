@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { Check, Plug } from "lucide-react";
 import { mediaUrl } from "@/lib/shop-format";
+import { getT } from "@/lib/i18n-server";
 import { getShopProducts } from "@/lib/shop";
 import { CoverColumns, type CoverItem } from "./CoverColumns";
 
 // Accueil de la boutique (swell-audio.fr) : les plugins d'abord.
 export async function ShopHero() {
-  const shop = await getShopProducts({});
+  const [shop, t] = await Promise.all([getShopProducts({}), getT()]);
   const plugins = shop.items.filter((p) => p.type === "vst");
   const free = plugins.filter((p) => p.priceCents === 0).length;
   const withTrial = plugins.filter((p) => p.priceCents > 0 && (p.trialDays ?? 0) > 0).length;
   const facts = [
     plugins.length > 0 && `${plugins.length} plugin${plugins.length > 1 ? "s" : ""} Swell`,
-    free > 0 && `${free} gratuit${free > 1 ? "s" : ""}`,
-    withTrial > 0 && "Démo gratuite sur certains plugins",
-    "VST3, AU et Standalone · Windows et Mac",
+    free > 0 && t(`${free} gratuit${free > 1 ? "s" : ""}`, `${free} free`),
+    withTrial > 0 && t("Démo gratuite sur certains plugins", "Free demo on some plugins"),
+    t("VST3, AU et Standalone · Windows et Mac", "VST3, AU and Standalone · Windows and Mac"),
   ].filter((f): f is string => !!f);
 
   // Plugins d'abord, puis le reste de la boutique.
@@ -23,7 +24,7 @@ export async function ShopHero() {
     .map((p) => ({
       key: p.id,
       title: p.name,
-      subtitle: p.type === "vst" ? "Plugin Swell" : "Sons Swell",
+      subtitle: p.type === "vst" ? t("Plugin Swell", "Swell plugin") : t("Sons Swell", "Swell sounds"),
       cover: mediaUrl(p.coverFile!),
       href: `/boutique/${p.slug}`,
     }));
@@ -32,14 +33,17 @@ export async function ShopHero() {
     <section className="relative overflow-hidden lg:flex lg:h-[calc(100svh-4rem)] lg:min-h-[600px] lg:flex-col lg:justify-center">
       <div className="relative mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-12 px-4 pt-14 pb-16 sm:px-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-14 lg:py-0">
         <div>
-          <p className="text-sm tracking-wide text-muted">PLUGINS SWELL</p>
+          <p className="text-sm tracking-wide text-muted">{t("PLUGINS SWELL", "SWELL PLUGINS")}</p>
           <h1 className="mt-4 font-condensed text-6xl leading-[0.95] tracking-tight uppercase sm:text-7xl lg:text-[5.5rem]">
-            Des plugins
+            {t("Des plugins", "Plugins")}
             <br />
-            pour ton son.
+            {t("pour ton son.", "for your sound.")}
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-foreground/85">
-            Instruments et effets pensés par un ingé son, testés en vraie session, prêts à glisser dans ton DAW.
+            {t(
+              "Instruments et effets pensés par un ingé son, testés en vraie session, prêts à glisser dans ton DAW.",
+              "Instruments and effects designed by a sound engineer, tested in real sessions, ready to drop into your DAW.",
+            )}
           </p>
           <ul className="mt-6 flex flex-col gap-2 text-sm text-foreground/90">
             {facts.map((fact) => (
@@ -55,13 +59,13 @@ export async function ShopHero() {
               className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-3.5 font-medium whitespace-nowrap text-black transition-colors hover:bg-neutral-200"
             >
               <Plug size={18} />
-              Voir les plugins
+              {t("Voir les plugins", "See the plugins")}
             </Link>
             <Link
               href="/boutique"
               className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-white/[0.03] px-5 py-3.5 font-medium whitespace-nowrap transition-colors hover:bg-white/10"
             >
-              Toute la boutique
+              {t("Toute la boutique", "Whole shop")}
             </Link>
           </div>
         </div>

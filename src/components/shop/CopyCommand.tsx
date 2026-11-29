@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 
 /** Commande ou chemin à copier en un clic (page d'aide). */
 export function CopyCommand({ children }: { children: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   const copy = async () => {
     try {
@@ -25,7 +27,7 @@ export function CopyCommand({ children }: { children: string }) {
         onClick={copy}
         className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-xs text-muted transition-colors hover:bg-white/10 hover:text-foreground"
       >
-        {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? "Copié" : "Copier"}
+        {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? t("Copié", "Copied") : t("Copier", "Copy")}
       </button>
     </div>
   );

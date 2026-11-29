@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { license, product, setting, shopOrder, shopOrderItem, subscriptionPeriod, trialMachine, user } from "@/db/schema";
 import { newLicenseKey } from "./licenses";
+import { getT } from "./i18n-server";
 import {
   DEFAULT_FORMULA_ID,
   DEFAULT_SUBSCRIPTION_SETTINGS,
@@ -284,10 +285,11 @@ export async function ensureSubscriptionLicenses(userId: string) {
 export async function startSubscriptionTrial(userId: string): Promise<{ ok: true; endsAt: Date; formula: Formula } | { error: string }> {
   const settings = await getSubscriptionSettings();
   const formula = findFormula(settings, settings.trialFormulaId);
-  if (!settings.enabled || settings.trialDays <= 0 || !formula) return { error: "L'essai gratuit n'est pas ouvert pour le moment." };
+  const t = await getT();
+  if (!settings.enabled || settings.trialDays <= 0 || !formula) return { error: t("L'essai gratuit n'est pas ouvert pour le moment.", "The free trial isn't open right now.") };
   const sub = await getSubscription(userId);
-  if (sub.trialUsed) return { error: "Tu as déjà profité de l'essai gratuit." };
-  if (sub.periods.length > 0) return { error: "Tu as déjà un abonnement : l'essai est réservé aux nouveaux abonnés." };
+  if (sub.trialUsed) return { error: t("Tu as déjà profité de l'essai gratuit.", "You've already used your free trial.") };
+  if (sub.periods.length > 0) return { error: t("Tu as déjà un abonnement : l'essai est réservé aux nouveaux abonnés.", "You already have a subscription: the trial is for new subscribers only.") };
   db.transaction((tx) => addPeriod(tx, settings, { userId, formulaId: formula.id, kind: "trial", days: settings.trialDays }));
   await ensureSubscriptionLicenses(userId);
   return { ok: true, endsAt: new Date(Date.now() + settings.trialDays * DAY), formula };

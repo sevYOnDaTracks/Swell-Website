@@ -30,6 +30,8 @@ export type ProductFormValues = {
   saleEndsAt: Date | null;
   shortDescription: string;
   description: string;
+  shortDescriptionEn?: string | null;
+  descriptionEn?: string | null;
   genres: string[];
   platforms: string[];
   formats: string[];
@@ -256,6 +258,19 @@ export function ProductForm({ product }: { product?: ProductFormValues }) {
             className={`${input} resize-y`}
           />
         </label>
+
+        <details className="rounded-xl border border-white/10 px-4 py-3" open={!!(product?.shortDescriptionEn || product?.descriptionEn)}>
+          <summary className="cursor-pointer text-sm font-medium">Textes en anglais (facultatif)</summary>
+          <p className="mt-1 text-xs text-muted">Montrés aux visiteurs qui voient le site en anglais. Vides : le texte français est affiché.</p>
+          <label className="mt-4 block">
+            <span className="text-sm font-medium">Accroche (EN)</span>
+            <input name="shortDescriptionEn" maxLength={160} defaultValue={product?.shortDescriptionEn ?? ""} placeholder="120+ trap one-shots & loops, ready to use" className={input} />
+          </label>
+          <label className="mt-4 block">
+            <span className="text-sm font-medium">Description (EN)</span>
+            <textarea name="descriptionEn" rows={7} defaultValue={product?.descriptionEn ?? ""} placeholder="Pack contents, formats, DAW compatibility, licence…" className={`${input} resize-y`} />
+          </label>
+        </details>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <label className="block">

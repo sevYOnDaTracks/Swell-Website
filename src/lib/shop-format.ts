@@ -184,3 +184,27 @@ export const fileFormat = (name: string) => name.split(".").pop()?.toUpperCase()
 /** Adresse de la fiche d'un produit sur son site : instrumentales sur mix, le reste dans la boutique. */
 export const productPath = (p: { slug: string; type: string }) =>
   isInstrumental(p.type) ? `/instrumentales/${p.slug}` : `/boutique/${p.slug}`;
+
+/** Textes d'un produit dans la langue du visiteur : l'anglais quand il est rempli, sinon le français. */
+export function localizedProduct<T extends { shortDescription: string; description?: string; shortDescriptionEn?: string | null; descriptionEn?: string | null }>(
+  p: T,
+  lang: "fr" | "en",
+): T {
+  if (lang !== "en") return p;
+  return {
+    ...p,
+    shortDescription: p.shortDescriptionEn?.trim() || p.shortDescription,
+    ...(p.description !== undefined ? { description: p.descriptionEn?.trim() || p.description } : {}),
+  };
+}
+
+export const productTypeLabelsEn: Record<ProductType, string> = {
+  vst: "VST",
+  drumkit: "Drum kit",
+  samplepack: "Sample pack",
+  preset: "Presets",
+  instrumental: "Instrumental",
+};
+
+/** Libellé du type de produit dans la langue du visiteur. */
+export const productTypeLabel = (type: ProductType, lang: "fr" | "en") => (lang === "en" ? productTypeLabelsEn : productTypeLabels)[type];

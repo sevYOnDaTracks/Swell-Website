@@ -12,20 +12,23 @@ import { DownloadChoice } from "@/components/shop/DownloadChoice";
 import { ExternalLinkButton } from "@/components/shop/ExternalLinkButton";
 import { db } from "@/db";
 import { product as productTable } from "@/db/schema";
+import { makeT, type Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { getMyLicenses } from "@/lib/licenses";
+import { formatOrderAmount } from "@/lib/money";
 import { getMobileMoney, getPaypalEmail, getWero, getPendingOrders, getPurchases, getTransferDetails, orderSite } from "@/lib/orders";
-import { formatBytes, formatPrice, mediaUrl, productPath } from "@/lib/shop-format";
+import { formatBytes, mediaUrl, productPath } from "@/lib/shop-format";
 import { requireUser } from "@/lib/session";
-import { formulaIncludes, SUBSCRIPTION_STATE_LABELS } from "@/lib/subscription-plans";
+import { formulaIncludes, subscriptionStateLabel } from "@/lib/subscription-plans";
 import { getSubscription, getSubscriptionSettings, hasAccess } from "@/lib/subscriptions";
 import { currentSite } from "@/lib/site-server";
 import { MIX_URL, SHOP_URL } from "@/lib/sites";
 
 export async function generateMetadata() {
-  return { title: (await currentSite()) === "mix" ? "Mes instrumentales — Swell" : "Mes plugins — Swell" };
+  if ((await currentSite()) === "mix") return { title: "Mes instrumentales — Swell" };
+  return { title: makeT(await getLang())("Mes plugins — Swell", "My plugins — Swell") };
 }
 
-const longDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const downloadButton =
   "inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-neutral-200";
 
@@ -60,6 +63,10 @@ async function MyPluginsContent() {
   // Boutique : plugins, essais et sons. Mix : instrumentales. Chaque site ses commandes en attente.
   const site = await currentSite();
   const mix = site === "mix";
+  // La partie mix. (instrumentales) reste en français.
+  const lang: Lang = mix ? "fr" : await getLang();
+  const t = makeT(lang);
+  const longDate = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
   const [purchases, allPending, licenses, sub, subSettings] = await Promise.all([
     getPurchases(user.id),
     getPendingOrders(user.id),
@@ -107,17 +114,24 @@ async function MyPluginsContent() {
   return (
     <DashboardShell
       user={user}
-      title={mix ? "Mes instrumentales" : "Mes plugins"}
-      subtitle={mix ? "Tes prods achetées, prêtes à télécharger." : "Tes plugins, leurs clés de licence et les ordinateurs activés, tes essais et tes sons."}
+      title={mix ? "Mes instrumentales" : t("Mes plugins", "My plugins")}
+      subtitle={
+        mix
+          ? "Tes prods achetées, prêtes à télécharger."
+          : t(
+              "Tes plugins, leurs clés de licence et les ordinateurs activés, tes essais et tes sons.",
+              "Your plugins, their licence keys and activated computers, your trials and your sounds.",
+            )
+      }
     >
       <div className="space-y-4">
         {pendingOrders.length > 0 && (
-          <Card title="En attente de paiement" action={<span className="text-xs text-muted">{pendingOrders.length}</span>}>
+          <Card title={t("En attente de paiement", "Awaiting payment")} action={<span className="text-xs text-muted">{pendingOrders.length}</span>}>
             {pendingOrders.map((o) => (
               <div key={o.id} className="mb-3 rounded-xl border border-white/15 bg-white/[0.04] p-4 text-sm last:mb-0">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="font-semibold">
-                    Commande {o.reference} · {formatPrice(o.totalCents)}
+                    {t("Commande", "Order")} {o.reference} · {formatOrderAmount(o, lang)}
                   </p>
                   <OrderStatusBadge status={o.status} />
                 </div>
@@ -125,13 +139,15 @@ async function MyPluginsContent() {
                 <div className="mt-3">
                   <PaymentInstructions order={o} paypalEmail={paypalEmail} transfer={transfer} mobile={getMobileMoney()} wero={getWero()} />
                 </div>
-                <p className="mt-3 text-xs text-muted">Tes fichiers et tes clés apparaîtront ici dès que le paiement sera vérifié.</p>
+                <p className="mt-3 text-xs text-muted">
+                  {t("Tes fichiers et tes clés apparaîtront ici dès que le paiement sera vérifié.", "Your files and keys will show up here as soon as the payment is checked.")}
+                </p>
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/5 pt-4">
                   <Link
                     href={`/compte/commandes/${o.reference}`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-sm transition-colors hover:bg-white/10"
                   >
-                    Voir le détail <ChevronRight size={14} />
+                    {t("Voir le détail", "View details")} <ChevronRight size={14} />
                   </Link>
                   <CancelOrderButton orderId={o.id} reference={o.reference} />
                 </div>
@@ -142,17 +158,20 @@ async function MyPluginsContent() {
 
         {showSubscription && sub && (
           <Card
-            title="Mon abonnement"
-            action={<span className={`rounded-full px-2.5 py-0.5 text-xs ${stateStyle(sub.state)}`}>{SUBSCRIPTION_STATE_LABELS[sub.state]}</span>}
+            title={t("Mon abonnement", "My subscription")}
+            action={<span className={`rounded-full px-2.5 py-0.5 text-xs ${stateStyle(sub.state)}`}>{subscriptionStateLabel(sub.state, lang)}</span>}
           >
             {sub.state === "none" ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted">
-                  Les plugins Swell en abonnement prépayé
-                  {subSettings.trialDays > 0 ? `, à essayer ${subSettings.trialDays} jours gratuitement` : ""}.
+                  {t("Les plugins Swell en abonnement prépayé", "Swell plugins on a prepaid subscription")}
+                  {subSettings.trialDays > 0
+                    ? t(`, à essayer ${subSettings.trialDays} jours gratuitement`, `, free to try for ${subSettings.trialDays} days`)
+                    : ""}
+                  .
                 </p>
                 <Link href="/abonnement" className={downloadButton}>
-                  <Crown size={15} /> Découvrir
+                  <Crown size={15} /> {t("Découvrir", "Explore")}
                 </Link>
               </div>
             ) : (
@@ -163,18 +182,21 @@ async function MyPluginsContent() {
                       <div className="min-w-0">
                         <p className="flex items-center gap-2 font-semibold">
                           {f.name}
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-normal ${stateStyle(f.state)}`}>{SUBSCRIPTION_STATE_LABELS[f.state]}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-normal ${stateStyle(f.state)}`}>{subscriptionStateLabel(f.state, lang)}</span>
                         </p>
                         <p className="text-sm text-muted">
-                          {f.state === "trial" && `Essai gratuit jusqu'au ${longDate.format(f.endsAt)}.`}
-                          {f.state === "active" && `Jusqu'au ${longDate.format(f.endsAt)}.`}
+                          {f.state === "trial" && t(`Essai gratuit jusqu'au ${longDate.format(f.endsAt)}.`, `Free trial until ${longDate.format(f.endsAt)}.`)}
+                          {f.state === "active" && t(`Jusqu'au ${longDate.format(f.endsAt)}.`, `Until ${longDate.format(f.endsAt)}.`)}
                           {f.state === "grace" &&
-                            `Terminé le ${longDate.format(f.endsAt)}. Tes plugins marchent encore jusqu'au ${longDate.format(f.accessEndsAt)} : renouvelle pour ne pas les perdre.`}
-                          {f.state === "expired" && `Terminé le ${longDate.format(f.endsAt)}.`}
+                            t(
+                              `Terminé le ${longDate.format(f.endsAt)}. Tes plugins marchent encore jusqu'au ${longDate.format(f.accessEndsAt)} : renouvelle pour ne pas les perdre.`,
+                              `Ended on ${longDate.format(f.endsAt)}. Your plugins still work until ${longDate.format(f.accessEndsAt)}: renew so you don't lose them.`,
+                            )}
+                          {f.state === "expired" && t(`Terminé le ${longDate.format(f.endsAt)}.`, `Ended on ${longDate.format(f.endsAt)}.`)}
                         </p>
                       </div>
                       <Link href="/abonnement#formules" className={downloadButton}>
-                        <Crown size={15} /> {f.state === "trial" || f.state === "expired" ? "M'abonner" : "Prolonger"}
+                        <Crown size={15} /> {f.state === "trial" || f.state === "expired" ? t("M'abonner", "Subscribe") : t("Prolonger", "Extend")}
                       </Link>
                     </li>
                   ))}
@@ -195,7 +217,7 @@ async function MyPluginsContent() {
                               <DownloadChoice productId={p.id} installers={{ mac: p.installerMacSize, win: p.installerWinSize }} />
                             ) : p ? (
                               <Link href={productPath(p)} className="rounded-lg border border-white/10 px-3 py-2 text-sm transition-colors hover:bg-white/10">
-                                Acheter
+                                {t("Acheter", "Buy")}
                               </Link>
                             ) : null}
                           </div>
@@ -214,10 +236,10 @@ async function MyPluginsContent() {
 
         {!mix && (
         <Card
-          title="Mes plugins"
+          title={t("Mes plugins", "My plugins")}
           action={
             <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-              <KeyRound size={14} /> {plugins.length} licence{plugins.length > 1 ? "s" : ""}
+              <KeyRound size={14} /> {plugins.length} {plugins.length === 1 ? "licence" : "licences"}
             </span>
           }
         >
@@ -233,7 +255,7 @@ async function MyPluginsContent() {
                         <div className="min-w-0">
                         <p className="truncate font-semibold">{p.name}</p>
                         <p className="text-xs text-muted">
-                          {p.paidAt ? `Depuis le ${longDate.format(p.paidAt)}` : null}
+                          {p.paidAt ? t(`Depuis le ${longDate.format(p.paidAt)}`, `Since ${longDate.format(p.paidAt)}`) : null}
                           {p.downloadSize ? ` · ${formatBytes(p.downloadSize)}` : null}
                         </p>
                         </div>
@@ -242,7 +264,7 @@ async function MyPluginsContent() {
                         {p.productId && p.available ? (
                           <DownloadChoice productId={p.productId} installers={{ mac: p.installerMacSize, win: p.installerWinSize }} />
                         ) : (
-                          !p.extraUrl && <span className="shrink-0 text-xs text-muted">Bientôt disponible</span>
+                          !p.extraUrl && <span className="shrink-0 text-xs text-muted">{t("Bientôt disponible", "Coming soon")}</span>
                         )}
                         <ExternalLinkButton url={p.extraUrl} label={p.extraLabel} />
                       </div>
@@ -254,9 +276,9 @@ async function MyPluginsContent() {
             </ul>
           ) : (
             <EmptyState>
-              Tes plugins et leurs clés de licence apparaîtront ici.{" "}
+              {t("Tes plugins et leurs clés de licence apparaîtront ici.", "Your plugins and their licence keys will show up here.")}{" "}
               <Link href={`${SHOP_URL}/boutique?type=vst`} className="text-foreground underline underline-offset-4">
-                Voir les plugins
+                {t("Voir les plugins", "See the plugins")}
               </Link>
             </EmptyState>
           )}
@@ -265,39 +287,43 @@ async function MyPluginsContent() {
 
         {trials.length > 0 && (
           <Card
-            title="Mes essais"
+            title={t("Mes essais", "My trials")}
             action={
               <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <FlaskConical size={14} /> Démos
+                <FlaskConical size={14} /> {t("Démos", "Demos")}
               </span>
             }
           >
             <ul className="space-y-2">
-              {trials.map((t) => {
-                const p = trialProducts.find((tp) => tp.id === t.productId);
-                const running = t.trialEndsAt! > now;
-                const daysLeft = Math.max(0, Math.ceil((t.trialEndsAt!.getTime() - now.getTime()) / 86_400_000));
+              {trials.map((trial) => {
+                const p = trialProducts.find((tp) => tp.id === trial.productId);
+                const running = trial.trialEndsAt! > now;
+                const daysLeft = Math.max(0, Math.ceil((trial.trialEndsAt!.getTime() - now.getTime()) / 86_400_000));
                 return (
-                  <li key={t.id} className="rounded-xl border border-white/15 bg-white/[0.03] p-4">
+                  <li key={trial.id} className="rounded-xl border border-white/15 bg-white/[0.03] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-4">
                         <Cover file={p?.coverFile} />
                         <div className="min-w-0">
                         <p className="truncate font-semibold">
-                          {t.productName}{" "}
+                          {trial.productName}{" "}
                           <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-normal ${running ? "bg-white text-black" : "bg-white/5 text-muted"}`}>
-                            {running ? `${daysLeft} jour${daysLeft > 1 ? "s" : ""} restant${daysLeft > 1 ? "s" : ""}` : "Essai terminé"}
+                            {running
+                              ? t(`${daysLeft} jour${daysLeft > 1 ? "s" : ""} restant${daysLeft > 1 ? "s" : ""}`, `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`)
+                              : t("Essai terminé", "Trial ended")}
                           </span>
                         </p>
                         <p className="text-xs text-muted">
-                          {running ? `Jusqu'au ${longDate.format(t.trialEndsAt!)}` : "Achète-le pour continuer : cette clé deviendra définitive."}
+                          {running
+                            ? t(`Jusqu'au ${longDate.format(trial.trialEndsAt!)}`, `Until ${longDate.format(trial.trialEndsAt!)}`)
+                            : t("Achète-le pour continuer : cette clé deviendra définitive.", "Buy it to keep going: this key will become permanent.")}
                         </p>
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {p && (
                           <Link href={productPath(p)} className="rounded-lg border border-white/10 px-3 py-2 text-sm transition-colors hover:bg-white/10">
-                            Acheter
+                            {t("Acheter", "Buy")}
                           </Link>
                         )}
                         {running && p?.available && (
@@ -306,7 +332,7 @@ async function MyPluginsContent() {
                         {running && <ExternalLinkButton url={p?.extraUrl} label={p?.extraLabel} />}
                       </div>
                     </div>
-                    {running && <LicenseKey licenseKey={t.key} maxActivations={t.maxActivations} activations={t.activations} revoked={!!t.revokedAt} />}
+                    {running && <LicenseKey licenseKey={trial.key} maxActivations={trial.maxActivations} activations={trial.activations} revoked={!!trial.revokedAt} />}
                   </li>
                 );
               })}
@@ -316,7 +342,7 @@ async function MyPluginsContent() {
 
         {sounds.length > 0 && (
           <Card
-            title={mix ? "Mes instrumentales" : "Sons"}
+            title={mix ? "Mes instrumentales" : t("Sons", "Sounds")}
             action={
               <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                 <Music size={14} /> {sounds.length}
@@ -336,10 +362,10 @@ async function MyPluginsContent() {
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {p.productId && p.available ? (
                       <a href={`/api/downloads/${p.productId}`} className={downloadButton}>
-                        <Download size={15} /> Télécharger
+                        <Download size={15} /> {t("Télécharger", "Download")}
                       </a>
                     ) : (
-                      !p.extraUrl && <span className="shrink-0 text-xs text-muted">Indisponible</span>
+                      !p.extraUrl && <span className="shrink-0 text-xs text-muted">{t("Indisponible", "Unavailable")}</span>
                     )}
                     <ExternalLinkButton url={p.extraUrl} label={p.extraLabel} />
                   </div>
@@ -359,7 +385,10 @@ async function MyPluginsContent() {
                 </Link>
               </>
             ) : (
-              "Les plugins achetés, offerts ou en essai arrivent ici avec leur clé de licence, prête à coller dans le plugin."
+              t(
+                "Les plugins achetés, offerts ou en essai arrivent ici avec leur clé de licence, prête à coller dans le plugin.",
+                "Plugins you buy, get as a gift or try show up here with their licence key, ready to paste into the plugin.",
+              )
             )}
           </p>
         )}

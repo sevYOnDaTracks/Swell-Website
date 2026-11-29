@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { MixHome } from "@/components/home/MixHome";
 import { ShopHome } from "@/components/home/ShopHome";
 import { JsonLd } from "@/components/JsonLd";
+import { makeT } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { pageMeta, siteJsonLd } from "@/lib/seo";
 import { isMixHost, MIX_URL, SHOP_URL } from "@/lib/sites";
 
@@ -12,10 +14,16 @@ import { isMixHost, MIX_URL, SHOP_URL } from "@/lib/sites";
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!isMixHost((await headers()).get("host"))) {
+    const lang = await getLang();
+    const t = makeT(lang);
     return pageMeta({
       url: `${SHOP_URL}/`,
-      title: "Swell — Plugins VST, AU & sons pour beatmakers",
-      description: "Plugins Swell (VST3, AU, Standalone), drum kits et sons pour beatmakers, pensés par un ingé son et prêts à glisser dans ton DAW.",
+      title: t("Swell — Plugins VST, AU & sons pour beatmakers", "Swell — VST & AU plugins and sounds for beatmakers"),
+      description: t(
+        "Plugins Swell (VST3, AU, Standalone), drum kits et sons pour beatmakers, pensés par un ingé son et prêts à glisser dans ton DAW.",
+        "Swell plugins (VST3, AU, Standalone), drum kits and sounds for beatmakers, designed by a sound engineer and ready to drop into your DAW.",
+      ),
+      lang,
     });
   }
   return pageMeta({

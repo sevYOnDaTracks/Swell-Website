@@ -56,7 +56,7 @@ export async function getShopProducts(filters: ShopFilters) {
       (!filters.genre || p.genres.includes(filters.genre)) &&
       (filters.max === undefined || p.priceCents <= filters.max * 100) &&
       (!filters.platform || p.platforms.includes(filters.platform)) &&
-      (!q || `${p.name} ${p.shortDescription} ${p.genres.join(" ")}`.toLowerCase().includes(q)),
+      (!q || `${p.name} ${p.shortDescription} ${p.shortDescriptionEn ?? ""} ${p.genres.join(" ")}`.toLowerCase().includes(q)),
   );
 
   if (filters.sort === "price-asc") items.sort((a, b) => a.priceCents - b.priceCents);

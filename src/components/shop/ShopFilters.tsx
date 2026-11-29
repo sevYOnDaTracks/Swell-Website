@@ -4,7 +4,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
 import type { ProductType } from "@/db/schema";
-import { PLATFORMS, priceOptions, productTypeLabels, sortOptions } from "@/lib/shop-format";
+import { useT } from "@/components/i18n/Prefs";
+import type { Translator } from "@/lib/i18n";
+import { PLATFORMS, priceOptions, productTypeLabels, productTypeLabelsEn, sortOptions } from "@/lib/shop-format";
+
+// Libellés anglais des options de shop-format (les seuils restent en euros).
+const sortLabelsEn: Record<(typeof sortOptions)[number]["value"], string> = {
+  recent: "Newest",
+  "price-asc": "Price: low to high",
+  "price-desc": "Price: high to low",
+};
+const priceLabel = (o: (typeof priceOptions)[number], t: Translator) =>
+  o.value === "" ? t(o.label, "Price") : o.value === "0" ? t(o.label, "Free") : t(o.label, `Under €${o.value}`);
 
 type Filters = { q?: string; type?: string; genre?: string; max?: number; platform?: string; sort?: string };
 
@@ -22,6 +33,7 @@ export function ShopFilters({
   genres: string[];
   showPlatform: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const [, startTransition] = useTransition();
@@ -50,8 +62,8 @@ export function ShopFilters({
       firstRender.current = false;
       return;
     }
-    const t = setTimeout(() => update({ q: q.trim() || undefined }), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => update({ q: q.trim() || undefined }), 300);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seule la saisie déclenche la recherche
   }, [q]);
 
@@ -66,15 +78,15 @@ export function ShopFilters({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Rechercher un kit, un VST, un genre…"
-            aria-label="Rechercher"
+            placeholder={t("Rechercher un kit, un VST, un genre…", "Search a kit, a VST, a genre…")}
+            aria-label={t("Rechercher", "Search")}
             className="w-full rounded-lg border border-white/10 bg-surface py-2.5 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted/60 focus:border-white/50"
           />
         </label>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-none">
           {genres.length > 0 && (
-            <select aria-label="Genre" value={filters.genre ?? ""} onChange={(e) => update({ genre: e.target.value || undefined })} className={select}>
-              <option value="">Genres</option>
+            <select aria-label={t("Genre", "Genre")} value={filters.genre ?? ""} onChange={(e) => update({ genre: e.target.value || undefined })} className={select}>
+              <option value="">{t("Genres", "Genres")}</option>
               {genres.map((g) => (
                 <option key={g} value={g}>
                   {g}
@@ -83,7 +95,7 @@ export function ShopFilters({
             </select>
           )}
           {showPlatform && (
-            <select aria-label="Plateforme" value={filters.platform ?? ""} onChange={(e) => update({ platform: e.target.value || undefined })} className={select}>
+            <select aria-label={t("Plateforme", "Platform")} value={filters.platform ?? ""} onChange={(e) => update({ platform: e.target.value || undefined })} className={select}>
               <option value="">Win / Mac</option>
               {PLATFORMS.map((p) => (
                 <option key={p.value} value={p.value}>
@@ -92,17 +104,17 @@ export function ShopFilters({
               ))}
             </select>
           )}
-          <select aria-label="Prix" value={filters.max?.toString() ?? ""} onChange={(e) => update({ max: e.target.value || undefined })} className={select}>
+          <select aria-label={t("Prix", "Price")} value={filters.max?.toString() ?? ""} onChange={(e) => update({ max: e.target.value || undefined })} className={select}>
             {priceOptions.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {priceLabel(o, t)}
               </option>
             ))}
           </select>
-          <select aria-label="Trier" value={filters.sort ?? "recent"} onChange={(e) => update({ sort: e.target.value })} className={select}>
+          <select aria-label={t("Trier", "Sort")} value={filters.sort ?? "recent"} onChange={(e) => update({ sort: e.target.value })} className={select}>
             {sortOptions.map((o) => (
               <option key={o.value} value={o.value}>
-                {o.label}
+                {t(o.label, sortLabelsEn[o.value])}
               </option>
             ))}
           </select>
@@ -111,11 +123,11 @@ export function ShopFilters({
 
       <div className="flex flex-wrap items-center gap-2">
         <Pill active={!filters.type} onClick={() => update({ type: undefined })}>
-          Tout
+          {t("Tout", "All")}
         </Pill>
-        {types.map((t) => (
-          <Pill key={t} active={filters.type === t} onClick={() => update({ type: t })}>
-            {productTypeLabels[t]}
+        {types.map((type) => (
+          <Pill key={type} active={filters.type === type} onClick={() => update({ type })}>
+            {t(productTypeLabels[type], productTypeLabelsEn[type])}
           </Pill>
         ))}
         {hasFilters && (
@@ -127,7 +139,7 @@ export function ShopFilters({
             }}
             className="ml-auto inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
           >
-            <X size={14} /> Réinitialiser
+            <X size={14} /> {t("Réinitialiser", "Reset")}
           </button>
         )}
       </div>

@@ -28,6 +28,8 @@ export const user = sqliteTable("user", {
   // Emails de nouveautés et de promos : accord donné (inscription ou profil) et désinscription.
   marketingConsentAt: integer("marketing_consent_at", { mode: "timestamp_ms" }),
   marketingOptOutAt: integer("marketing_opt_out_at", { mode: "timestamp_ms" }),
+  // Langue du site au dernier passage en caisse ("fr" ou "en") : langue des emails envoyés plus tard (rappels...).
+  lang: text("lang"),
   role: text("role").default("user"),
   banned: integer("banned", { mode: "boolean" }).default(false),
   banReason: text("ban_reason"),
@@ -167,6 +169,9 @@ export const product = sqliteTable(
     type: text("type", { enum: productTypes }).notNull(),
     shortDescription: text("short_description").notNull().default(""),
     description: text("description").notNull().default(""),
+    // Textes anglais (facultatifs) : affichés aux visiteurs en anglais, sinon le texte français.
+    shortDescriptionEn: text("short_description_en"),
+    descriptionEn: text("description_en"),
     priceCents: integer("price_cents").notNull(),
     // Prix barré : prix promo affiché à la place du prix normal (barré), jusqu'à saleEndsAt (vide = sans fin).
     salePriceCents: integer("sale_price_cents"),
@@ -289,6 +294,12 @@ export const shopOrder = sqliteTable(
     // Code promo utilisé et remise déjà déduite du total.
     promoCode: text("promo_code"),
     discountCents: integer("discount_cents").notNull().default(0),
+    // Devise et montant réellement demandés au client (unités mineures : centimes, pence ou FCFA).
+    // Vides sur les anciennes commandes : elles sont en euros (totalCents). totalCents reste en euros (chiffre des ventes).
+    currency: text("currency"),
+    payAmount: integer("pay_amount"),
+    // Langue du client à la commande ("fr" ou "en") : langue des emails de cette commande.
+    lang: text("lang"),
     // Date du renoncement exprès au droit de rétractation (contenu numérique).
     withdrawalWaivedAt: integer("withdrawal_waived_at", { mode: "timestamp_ms" }),
     // Mot de l'admin joint à un cadeau, repris dans l'email et le détail de la commande.

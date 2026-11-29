@@ -6,6 +6,8 @@ import { after } from "next/server";
 import { db } from "@/db";
 import { license, licenseActivation, product } from "@/db/schema";
 import { sendEmail, SITE_URL } from "@/lib/email";
+import { getLang } from "@/lib/i18n-server";
+import { makeT } from "@/lib/i18n";
 import { newLicenseKey } from "@/lib/licenses";
 import { hasPurchased } from "@/lib/orders";
 import { hasProductAccess } from "@/lib/subscriptions";
@@ -14,13 +16,14 @@ import { getCurrentUser, hasConfirmedEmail, requireAdmin, requireUser } from "@/
 /** Le client retire un de ses ordinateurs pour activer le plugin ailleurs. */
 export async function removeMyActivation(activationId: string): Promise<{ ok: true } | { error: string }> {
   const user = await requireUser();
+  const t = makeT(await getLang());
   const mine = db.select({ id: license.id }).from(license).where(eq(license.userId, user.id));
   const deleted = await db
     .delete(licenseActivation)
     .where(and(eq(licenseActivation.id, activationId), inArray(licenseActivation.licenseId, mine)))
     .returning({ id: licenseActivation.id });
   refresh();
-  return deleted.length > 0 ? { ok: true } : { error: "Cet ordinateur n'est plus enregistré." };
+  return deleted.length > 0 ? { ok: true } : { error: t("Cet ordinateur n'est plus enregistré.", "This computer is no longer registered.") };
 }
 
 export async function setLicenseRevoked(licenseId: string, revoked: boolean) {
@@ -52,11 +55,14 @@ export async function startTrial(productId: string): Promise<TrialResult> {
   const user = await getCurrentUser();
   if (!user) return { needsAccount: true };
   if (!hasConfirmedEmail(user)) return { needsVerification: true };
+  const lang = await getLang();
+  const t = makeT(lang);
 
   const [row] = await db.select().from(product).where(and(eq(product.id, productId), eq(product.published, true)));
-  if (!row || row.type !== "vst" || !row.trialDays || row.trialDays <= 0) return { error: "Pas de démo pour ce produit." };
-  if (!row.downloadFile) return { error: "Le plugin n'est pas encore disponible." };
-  if (await hasPurchased(user.id, row.id)) return { error: `Tu possèdes déjà ${row.name} : il est dans ton espace.` };
+  if (!row || row.type !== "vst" || !row.trialDays || row.trialDays <= 0) return { error: t("Pas de démo pour ce produit.", "No demo for this product.") };
+  if (!row.downloadFile) return { error: t("Le plugin n'est pas encore disponible.", "The plugin isn't available yet.") };
+  if (await hasPurchased(user.id, row.id))
+    return { error: t(`Tu possèdes déjà ${row.name} : il est dans ton espace.`, `You already own ${row.name}: it's in your account.`) };
 
   const [existing] = await db
     .select({ trialEndsAt: license.trialEndsAt, viaSubscription: license.viaSubscription })
@@ -66,7 +72,7 @@ export async function startTrial(productId: string): Promise<TrialResult> {
   if (existing?.viaSubscription && (await hasProductAccess(user.id, row.id))) return { ok: true };
   if (existing) {
     if (existing.trialEndsAt && existing.trialEndsAt > new Date()) return { ok: true }; // essai déjà en cours
-    return { error: `Tu as déjà profité de l'essai de ${row.name}.` };
+    return { error: t(`Tu as déjà profité de l'essai de ${row.name}.`, `You've already used your ${row.name} trial.`) };
   }
 
   const now = new Date();
@@ -86,18 +92,21 @@ export async function startTrial(productId: string): Promise<TrialResult> {
     })
     .onConflictDoNothing({ target: [license.userId, license.productSlug] });
 
-  const until = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(endsAt);
+  const until = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(endsAt);
   after(() =>
     sendEmail({
       to: user.email,
-      subject: `Ton essai de ${row.name} commence 🎧`,
-      title: `${row.trialDays} jours pour essayer ${row.name}`,
+      subject: t(`Ton essai de ${row.name} commence 🎧`, `Your ${row.name} trial starts now 🎧`),
+      title: t(`${row.trialDays} jours pour essayer ${row.name}`, `${row.trialDays} days to try ${row.name}`),
       paragraphs: [
-        `Ton essai est actif jusqu'au ${until}. Télécharge le plugin depuis ton espace, puis colle cette clé au premier lancement :`,
+        t(
+          `Ton essai est actif jusqu'au ${until}. Télécharge le plugin depuis ton espace, puis colle cette clé au premier lancement :`,
+          `Your trial is active until ${until}. Download the plugin from your account, then paste this key on first launch:`,
+        ),
         key,
-        "Si tu l'achètes, cette même clé devient définitive : rien à réinstaller.",
+        t("Si tu l'achètes, cette même clé devient définitive : rien à réinstaller.", "If you buy it, this same key becomes permanent: nothing to reinstall."),
       ],
-      cta: { label: "Ouvrir mon espace", href: `${SITE_URL}/compte/plugins` },
+      cta: { label: t("Ouvrir mon espace", "Open my account"), href: `${SITE_URL}/compte/plugins` },
     }),
   );
   return { ok: true };
