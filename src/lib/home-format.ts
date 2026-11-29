@@ -16,7 +16,22 @@ export type HomeSlide = {
   imageFile: string | null;
   // Fin de l'annonce (ISO), vide = sans fin.
   endsAt: string | null;
+  // Textes anglais (facultatifs), montrés aux visiteurs qui voient le site en anglais.
+  en?: SlideEn;
 };
+
+export type SlideEn = { badge: string; title: string; text: string; ctaLabel: string };
+export type CampaignEn = {
+  title: string;
+  subtitle: string;
+  lead: string;
+  price: string;
+  priceNote: string;
+  offers: string[];
+  ctaLabel: string;
+  fineprint: string;
+};
+export type BarEn = { text: string; linkLabel: string };
 
 // Grand bandeau « campagne » tout en haut de l'accueil (Black Friday, sortie...), au-dessus des annonces.
 export type HomeCampaign = {
@@ -37,6 +52,7 @@ export type HomeCampaign = {
   // Image de fond envoyée ; sans image, une mosaïque des visuels des plugins.
   imageFile: string | null;
   endsAt: string | null;
+  en?: CampaignEn;
 };
 
 export const DEFAULT_CAMPAIGN: HomeCampaign = {
@@ -54,7 +70,7 @@ export const DEFAULT_CAMPAIGN: HomeCampaign = {
   endsAt: null,
 };
 
-export type HomeBar = { enabled: boolean; text: string; linkLabel: string; href: string; endsAt: string | null };
+export type HomeBar = { enabled: boolean; text: string; linkLabel: string; href: string; endsAt: string | null; en?: BarEn };
 
 export type HomeSettings = {
   campaign: HomeCampaign;
@@ -86,3 +102,25 @@ export const newSlide = (): HomeSlide => ({
 
 /** Vrai si une date de fin (ISO) n'est pas encore passée. */
 export const notEnded = (endsAt: string | null, now: number) => !endsAt || new Date(endsAt).getTime() > now;
+
+/** Remplace chaque texte par sa version anglaise quand elle est remplie (sinon le texte français reste). */
+function overlay<T extends object>(base: T, en: Partial<Record<string, unknown>> | undefined): T {
+  if (!en) return base;
+  const out = { ...base } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(en)) {
+    if (typeof v === "string" && v.trim()) out[k] = v.trim();
+    if (Array.isArray(v) && v.some((x) => typeof x === "string" && x.trim())) out[k] = v.map((x) => String(x).trim()).filter(Boolean);
+  }
+  return out as T;
+}
+
+/** Réglages de l'accueil dans la langue du visiteur. */
+export function localizeHome(settings: HomeSettings, lang: "fr" | "en"): HomeSettings {
+  if (lang !== "en") return settings;
+  return {
+    ...settings,
+    campaign: overlay(settings.campaign, settings.campaign.en),
+    bar: overlay(settings.bar, settings.bar.en),
+    slides: settings.slides.map((s) => overlay(s, s.en)),
+  };
+}

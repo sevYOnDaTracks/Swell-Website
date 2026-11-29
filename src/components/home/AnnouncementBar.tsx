@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { T } from "@/components/i18n/Prefs";
-import { getPublicHomeSettings } from "@/lib/home";
+import { getLocalizedHomeSettings } from "@/lib/home";
 
 /** Bannière promo en haut des pages de la boutique (réglée dans Admin → Accueil). */
 export async function AnnouncementBar() {
-  const { bar } = await getPublicHomeSettings();
+  const { bar } = await getLocalizedHomeSettings();
   if (!bar.enabled) return null;
   const external = /^https:/.test(bar.href);
   const content = (

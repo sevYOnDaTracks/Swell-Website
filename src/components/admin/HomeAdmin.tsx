@@ -67,6 +67,51 @@ function Section({ title, description, children, action }: { title: string; desc
   );
 }
 
+type EnField = { key: string; label: string; max: number; placeholder?: string; multiline?: boolean };
+
+/**
+ * Textes anglais facultatifs d'un bloc : montrés aux visiteurs qui voient le site en anglais.
+ * Un champ vide garde le texte français.
+ */
+function EnglishFields({
+  fields,
+  value,
+  onChange,
+}: {
+  fields: EnField[];
+  value: Record<string, string> | undefined;
+  onChange: (v: Record<string, string>) => void;
+}) {
+  const v = value ?? {};
+  const filled = fields.some((f) => (v[f.key] ?? "").trim());
+  return (
+    <details className="rounded-xl border border-white/10 px-4 py-3 text-sm" open={filled}>
+      <summary className="cursor-pointer font-medium">
+        Texte anglais <span className="font-normal text-muted">(facultatif · vide = texte français)</span>
+      </summary>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {fields.map((f) => (
+          <label key={f.key} className={`block ${f.multiline ? "sm:col-span-2" : ""}`}>
+            <span className="text-xs text-muted">{f.label}</span>
+            {f.multiline ? (
+              <textarea
+                value={v[f.key] ?? ""}
+                onChange={(e) => onChange({ ...v, [f.key]: e.target.value })}
+                maxLength={f.max}
+                rows={2}
+                placeholder={f.placeholder}
+                className={`${field} resize-none`}
+              />
+            ) : (
+              <input value={v[f.key] ?? ""} onChange={(e) => onChange({ ...v, [f.key]: e.target.value })} maxLength={f.max} placeholder={f.placeholder} className={field} />
+            )}
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 /** Éditeur d'une annonce. */
 function SlideEditor({ value, onChange, products }: { value: Slide; onChange: (v: Slide) => void; products: AdminProduct[] }) {
   const set = <K extends keyof Slide>(k: K) => (v: Slide[K]) => onChange({ ...value, [k]: v });
@@ -119,6 +164,16 @@ function SlideEditor({ value, onChange, products }: { value: Slide; onChange: (v
           <input type="date" value={value.endsAt} onChange={(e) => set("endsAt")(e.target.value)} className={`${field} [color-scheme:dark]`} />
           <span className="mt-1 block text-xs text-muted">Vide = sans fin. Elle disparaît toute seule à cette date.</span>
         </label>
+        <EnglishFields
+          value={value.en}
+          onChange={(en) => onChange({ ...value, en: { badge: en.badge ?? "", title: en.title ?? "", text: en.text ?? "", ctaLabel: en.ctaLabel ?? "" } })}
+          fields={[
+            { key: "badge", label: "Pastille", max: 30, placeholder: "New, -30%…" },
+            { key: "title", label: "Titre", max: 80, placeholder: value.title },
+            { key: "text", label: "Texte", max: 220, multiline: true, placeholder: "One or two sentences under the title." },
+            { key: "ctaLabel", label: "Texte du bouton", max: 30, placeholder: "Discover" },
+          ]}
+        />
       </div>
 
       <div className="space-y-4">
@@ -280,6 +335,33 @@ function CampaignEditor({
           <span className="font-medium">Conditions (en petit sous le bouton)</span>
           <input value={c.fineprint} onChange={(e) => set("fineprint", e.target.value)} maxLength={240} placeholder="Offre valable jusqu'au 1er décembre, hors abonnements." className={field} />
         </label>
+        <EnglishFields
+          value={c.en ? (({ offers, ...rest }) => ({ ...rest, offer0: offers[0] ?? "", offer1: offers[1] ?? "", offer2: offers[2] ?? "" }))(c.en) : undefined}
+          onChange={(en) =>
+            set("en", {
+              title: en.title ?? "",
+              subtitle: en.subtitle ?? "",
+              lead: en.lead ?? "",
+              price: en.price ?? "",
+              priceNote: en.priceNote ?? "",
+              offers: [en.offer0 ?? "", en.offer1 ?? "", en.offer2 ?? ""],
+              ctaLabel: en.ctaLabel ?? "",
+              fineprint: en.fineprint ?? "",
+            })
+          }
+          fields={[
+            { key: "subtitle", label: "Pastille", max: 40, placeholder: "Here we go!" },
+            { key: "title", label: "Titre", max: 40, placeholder: c.title },
+            { key: "lead", label: "Avant le prix", max: 60, placeholder: "27 plugins at" },
+            { key: "price", label: "Prix", max: 14, placeholder: c.price },
+            { key: "priceNote", label: "Après le prix", max: 20, placeholder: "each" },
+            { key: "ctaLabel", label: "Texte du bouton", max: 30, placeholder: "See the deal" },
+            { key: "offer0", label: "Offre 1", max: 40 },
+            { key: "offer1", label: "Offre 2", max: 40 },
+            { key: "offer2", label: "Offre 3", max: 40 },
+            { key: "fineprint", label: "Conditions", max: 240, multiline: true, placeholder: "Offer valid until 1 December, subscriptions excluded." },
+          ]}
+        />
       </div>
 
       <div className="space-y-4">
@@ -410,6 +492,16 @@ export function HomeAdmin({ settings, products }: { settings: HomeSettings; prod
             <span className="font-medium">Fin</span>
             <input type="date" value={draft.bar.endsAt} onChange={(e) => setBar("endsAt", e.target.value)} className={`${field} [color-scheme:dark]`} />
           </label>
+        </div>
+        <div className="mt-4">
+          <EnglishFields
+            value={draft.bar.en}
+            onChange={(en) => setBar("en", { text: en.text ?? "", linkLabel: en.linkLabel ?? "" })}
+            fields={[
+              { key: "text", label: "Texte", max: 120, placeholder: "-30% on every plugin until Sunday" },
+              { key: "linkLabel", label: "Texte du lien", max: 30, placeholder: "Grab it" },
+            ]}
+          />
         </div>
         {draft.bar.text.trim() && (
           <div className={`mt-4 rounded-lg bg-primary px-4 py-2.5 text-center text-sm text-black ${draft.bar.enabled ? "" : "opacity-40"}`}>

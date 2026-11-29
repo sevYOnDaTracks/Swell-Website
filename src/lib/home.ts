@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { setting } from "@/db/schema";
-import { DEFAULT_HOME_SETTINGS, notEnded, type HomeSettings } from "./home-format";
+import { DEFAULT_HOME_SETTINGS, localizeHome, notEnded, type HomeSettings } from "./home-format";
+import { getLang } from "./i18n-server";
 
 const KEY = "home";
 export const HOME_TAG = "home";
@@ -55,4 +56,10 @@ export async function getPublicHomeSettings(): Promise<HomeSettings> {
     slides: settings.slides.filter((s) => s.enabled && s.title.trim() && notEnded(s.endsAt, now)),
     newProductIds: settings.newProductIds,
   };
+}
+
+/** Réglages publics dans la langue du visiteur (textes anglais remplis dans l'admin, sinon le français). */
+export async function getLocalizedHomeSettings(): Promise<HomeSettings> {
+  const [settings, lang] = await Promise.all([getPublicHomeSettings(), getLang()]);
+  return localizeHome(settings, lang);
 }

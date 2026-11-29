@@ -1,5 +1,5 @@
 import { ShopHero } from "@/components/landing/ShopHero";
-import { getPublicHomeSettings } from "@/lib/home";
+import { getLocalizedHomeSettings } from "@/lib/home";
 import { getPublishedProducts } from "@/lib/shop";
 import { getPrefs } from "@/lib/i18n-server";
 import { makeT } from "@/lib/i18n";
@@ -14,7 +14,7 @@ import { HeroSlider, type HeroSlide } from "./HeroSlider";
  * il montre tout seul le dernier plugin sorti, l'abonnement et les promos en cours.
  */
 export async function HomeHero() {
-  const [home, allProducts, sub, prefs] = await Promise.all([getPublicHomeSettings(), getPublishedProducts(), getPublicSubscriptionSettings(), getPrefs()]);
+  const [home, allProducts, sub, prefs] = await Promise.all([getLocalizedHomeSettings(), getPublishedProducts(), getPublicSubscriptionSettings(), getPrefs()]);
   const { lang } = prefs;
   const t = makeT(lang);
   const money = (cents: number, short?: boolean) => formatMoney(cents, prefs, { short });
