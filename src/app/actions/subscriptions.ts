@@ -6,6 +6,8 @@ import { after } from "next/server";
 import { db } from "@/db";
 import { shopOrder, shopOrderItem, user as userTable } from "@/db/schema";
 import { sendEmail, SITE_URL } from "@/lib/email";
+import { makeT, type Translator } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { sendOrderEmails } from "@/lib/order-emails";
 import { getPaymentOptions, newOrderReference } from "@/lib/orders";
 import type { PayMethod } from "@/lib/payments";
@@ -35,7 +37,7 @@ import {
 } from "@/lib/subscriptions";
 
 const MAX_PENDING_ORDERS = 5;
-const longDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+const longDate = (lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 type Gate = { needsAccount: true } | { needsVerification: true } | { error: string };
 
@@ -49,17 +51,26 @@ export async function startAllAccessTrial(): Promise<{ ok: true } | Gate> {
   if ("error" in result) return result;
 
   const settings = await getSubscriptionSettings();
+  const lang = await getLang();
+  const t = makeT(lang);
+  const until = longDate(lang).format(result.endsAt);
   after(() =>
     sendEmail({
       to: user.email,
-      subject: `Ton essai ${result.formula.name} commence 🎧`,
-      title: `${settings.trialDays} jours pour essayer ${result.formula.name}`,
+      subject: t(`Ton essai ${result.formula.name} commence 🎧`, `Your ${result.formula.name} trial starts now 🎧`),
+      title: t(`${settings.trialDays} jours pour essayer ${result.formula.name}`, `${settings.trialDays} days to try ${result.formula.name}`),
       paragraphs: [
-        `Ton essai est actif jusqu'au ${longDate.format(result.endsAt)}.`,
-        "Les plugins de la formule sont dans ton espace, chacun avec sa clé de licence : télécharge ceux que tu veux, puis colle la clé au premier lancement.",
-        "Pour continuer après l'essai, prends un pass d'un mois ou d'un an : les mêmes clés continuent de marcher, rien à réinstaller.",
+        t(`Ton essai est actif jusqu'au ${until}.`, `Your trial is active until ${until}.`),
+        t(
+          "Les plugins de la formule sont dans ton espace, chacun avec sa clé de licence : télécharge ceux que tu veux, puis colle la clé au premier lancement.",
+          "The plan's plugins are in your account, each with its licence key: download the ones you want, then paste the key on first launch.",
+        ),
+        t(
+          "Pour continuer après l'essai, prends un pass d'un mois ou d'un an : les mêmes clés continuent de marcher, rien à réinstaller.",
+          "To keep going after the trial, get a one-month or one-year pass: the same keys keep working, nothing to reinstall.",
+        ),
       ],
-      cta: { label: "Ouvrir mon espace", href: `${SITE_URL}/compte/plugins` },
+      cta: { label: t("Ouvrir mon espace", "Open my account"), href: `${SITE_URL}/compte/plugins` },
     }),
   );
   refresh();
@@ -67,20 +78,20 @@ export async function startAllAccessTrial(): Promise<{ ok: true } | Gate> {
 }
 
 /** Formule et pass demandés, vérifiés sur le serveur. */
-function pickPass(settings: SubscriptionSettings, formulaId: string, plan: string) {
+function pickPass(settings: SubscriptionSettings, formulaId: string, plan: string, t: Translator) {
   const formula = findFormula(settings, formulaId);
-  if (!formula || !formula.visible) return { error: "Choisis une formule." } as const;
-  if (!isPlan(plan) || !planEnabled(formula, plan)) return { error: "Ce pass n'est pas proposé." } as const;
+  if (!formula || !formula.visible) return { error: t("Choisis une formule.", "Pick a plan.") } as const;
+  if (!isPlan(plan) || !planEnabled(formula, plan)) return { error: t("Ce pass n'est pas proposé.", "This pass isn't available.") } as const;
   return { formula, plan } as const;
 }
 
 /** Essai d'un code promo sur un pass, avant la commande (la remise est recalculée à la commande). */
 export async function checkSubscriptionPromo(rawCode: string, formulaId: string, plan: string) {
   const settings = await getSubscriptionSettings();
-  const pass = pickPass(settings, formulaId, plan);
+  const pass = pickPass(settings, formulaId, plan, makeT(await getLang()));
   if ("error" in pass) return { error: pass.error };
   const user = await getCurrentUser();
-  return resolvePromo(String(rawCode), planPrice(settings, pass.formula, pass.plan, Date.now()), user?.id);
+  return resolvePromo(String(rawCode), planPrice(settings, pass.formula, pass.plan, Date.now()), user?.id, await getLang());
 }
 
 /**
@@ -97,27 +108,28 @@ export async function createSubscriptionOrder(
   const user = await getCurrentUser();
   if (!user) return { needsAccount: true };
   if (!hasConfirmedEmail(user)) return { needsVerification: true };
-  if (!waivedWithdrawal) return { error: "Coche la case pour continuer." };
+  const t = makeT(await getLang());
+  if (!waivedWithdrawal) return { error: t("Coche la case pour continuer.", "Tick the box to continue.") };
 
   const settings = await getSubscriptionSettings();
-  if (!settings.enabled) return { error: "L'abonnement n'est pas encore ouvert." };
-  const pass = pickPass(settings, formulaId, plan);
-  if ("error" in pass) return { error: pass.error ?? "Choisis une formule." };
+  if (!settings.enabled) return { error: t("L'abonnement n'est pas encore ouvert.", "The subscription isn't open yet.") };
+  const pass = pickPass(settings, formulaId, plan, t);
+  if ("error" in pass) return { error: pass.error ?? t("Choisis une formule.", "Pick a plan.") };
 
   const [pending] = await db
     .select({ total: count() })
     .from(shopOrder)
     .where(and(eq(shopOrder.userId, user.id), eq(shopOrder.status, "pending")));
-  if (pending.total >= MAX_PENDING_ORDERS) return { error: "Tu as déjà plusieurs commandes en attente : règle-les d'abord." };
+  if (pending.total >= MAX_PENDING_ORDERS) return { error: t("Tu as déjà plusieurs commandes en attente : règle-les d'abord.", "You already have several pending orders: pay those first.") };
 
   const price = planPrice(settings, pass.formula, pass.plan, Date.now());
-  const promo = rawPromoCode?.trim() ? await resolvePromo(rawPromoCode, price, user.id) : null;
-  if (promo && "error" in promo) return { error: promo.error ?? "Ce code promo n'est pas valable." };
+  const promo = rawPromoCode?.trim() ? await resolvePromo(rawPromoCode, price, user.id, await getLang()) : null;
+  if (promo && "error" in promo) return { error: promo.error ?? t("Ce code promo n'est pas valable.", "This promo code isn't valid.") };
   const discountCents = promo?.discountCents ?? 0;
   const total = price - discountCents;
 
   const coveredByPromo = total === 0;
-  if (!coveredByPromo && !getPaymentOptions()[method]) return { error: "Ce moyen de paiement n'est pas encore ouvert." };
+  if (!coveredByPromo && !getPaymentOptions()[method]) return { error: t("Ce moyen de paiement n'est pas encore ouvert.", "This payment method isn't open yet.") };
 
   const payment = await orderPayment(user.id, method, [price], promo && "code" in promo ? promo : null);
   const orderId = crypto.randomUUID();

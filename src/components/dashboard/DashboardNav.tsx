@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AudioLines, CalendarPlus, Gauge, LifeBuoy, Music, Plug, Settings, UserRound } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 import type { Site } from "@/lib/sites";
 
 // Boutique : plugins et achats, sans réservation. Mix : réservations et instrumentales, sans plugins.
-const CLIENT_LINKS: Record<Site, { href: string; label: string; Icon: typeof UserRound }[]> = {
+// Libellés anglais : seulement sur la boutique (mix. reste en français).
+const CLIENT_LINKS: Record<Site, { href: string; label: string; labelEn?: string; Icon: typeof UserRound }[]> = {
   shop: [
-    { href: "/compte", label: "Mon espace", Icon: UserRound },
-    { href: "/compte/plugins", label: "Mes plugins", Icon: Plug },
-    { href: "/compte/support", label: "Mes demandes", Icon: LifeBuoy },
-    { href: "/compte/profil", label: "Mon profil", Icon: Settings },
+    { href: "/compte", label: "Mon espace", labelEn: "My account", Icon: UserRound },
+    { href: "/compte/plugins", label: "Mes plugins", labelEn: "My plugins", Icon: Plug },
+    { href: "/compte/support", label: "Mes demandes", labelEn: "My requests", Icon: LifeBuoy },
+    { href: "/compte/profil", label: "Mon profil", labelEn: "My profile", Icon: Settings },
   ],
   mix: [
     { href: "/compte", label: "Mon espace", Icon: UserRound },
@@ -29,10 +31,12 @@ const ADMIN_LINK = { href: "/admin", label: "Administration", Icon: Gauge };
 /** Menu de l'espace connecté : icônes avec info-bulle, la page active en blanc. L'admin y a un lien vers son espace. */
 export function DashboardNav({ isAdmin, site }: { isAdmin: boolean; site: Site }) {
   const pathname = usePathname();
+  const t = useT();
   const isActive = (href: string) => (href === "/compte" ? pathname === href : pathname.startsWith(href));
 
   const renderLinks = (links: (typeof CLIENT_LINKS)["shop"]) =>
-    links.map(({ href, label, Icon }) => {
+    links.map(({ href, label: frLabel, labelEn, Icon }) => {
+      const label = labelEn ? t(frLabel, labelEn) : frLabel;
       const active = isActive(href);
       return (
         <Link

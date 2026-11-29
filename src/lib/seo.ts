@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { Lang } from "./i18n";
 import { isInstrumental, mediaUrl } from "./shop-format";
 import { MIX_URL, SHOP_URL } from "./sites";
 
@@ -7,13 +8,28 @@ import { MIX_URL, SHOP_URL } from "./sites";
 /** Image montrée quand un lien du site est partagé (public/og.png, 1200 × 630). */
 export const SHARE_IMAGE = { url: `${SHOP_URL}/og.png`, width: 1200, height: 630, alt: "Swell" };
 
-/** Balises d'une page publique : titre, description, adresse canonique et aperçu de partage. */
-export function pageMeta({ url, title, description, image }: { url: string; title: string; description?: string; image?: string }): Metadata {
+/**
+ * Balises d'une page publique : titre, description, adresse canonique et aperçu de partage.
+ * lang : langue du visiteur (« en » → aperçu de partage en en_GB) ; français par défaut.
+ */
+export function pageMeta({
+  url,
+  title,
+  description,
+  image,
+  lang = "fr",
+}: {
+  url: string;
+  title: string;
+  description?: string;
+  image?: string;
+  lang?: Lang;
+}): Metadata {
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { siteName: "Swell", locale: "fr_FR", type: "website", url, title, description, images: [image ?? SHARE_IMAGE] },
+    openGraph: { siteName: "Swell", locale: lang === "en" ? "en_GB" : "fr_FR", type: "website", url, title, description, images: [image ?? SHARE_IMAGE] },
     twitter: { card: "summary_large_image", title, description, images: [image ?? SHARE_IMAGE.url] },
   };
 }

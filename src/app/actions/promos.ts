@@ -8,6 +8,7 @@ import { normalizePromoCode, resolvePromo } from "@/lib/promos";
 import { getMassSale } from "@/lib/mass-sale";
 import { withSalePrice } from "@/lib/shop-format";
 import { getCurrentUser, requireAdmin } from "@/lib/session";
+import { getLang } from "@/lib/i18n-server";
 
 /** Essai d'un code depuis le panier : la remise est recalculée à la commande. */
 export async function checkPromo(rawCode: string, productIds: string[]) {
@@ -20,9 +21,10 @@ export async function checkPromo(rawCode: string, productIds: string[]) {
     : [];
   const mass = await getMassSale();
   const subtotal = rows.reduce((sum, p) => sum + withSalePrice(p, Date.now(), mass).priceCents, 0);
-  if (subtotal === 0) return { error: "Aucun article payant dans ton panier." };
+  const lang = await getLang();
+  if (subtotal === 0) return { error: lang === "en" ? "There's nothing to pay for in your cart." : "Aucun article payant dans ton panier." };
   const user = await getCurrentUser();
-  return resolvePromo(String(rawCode), subtotal, user?.id);
+  return resolvePromo(String(rawCode), subtotal, user?.id, lang);
 }
 
 type PromoInput = { code: string; kind: string; value: string; maxUses: string; expiresAt: string };

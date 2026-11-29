@@ -2,7 +2,9 @@ import "server-only";
 import { and, count, desc, eq, exists, inArray, isNotNull, like as sqlLike, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orderMethods, product, shopOrder, shopOrderItem, user } from "@/db/schema";
-import { formatFcfa, isMobileMethod, METHOD_LABELS, type PaymentOptions } from "./payments";
+import { makeT, type Lang } from "./i18n";
+import { formatMinor, orderAmount } from "./money";
+import { isMobileMethod, methodLabel, type PaymentOptions } from "./payments";
 import { formatPrice } from "./shop-format";
 
 /** Coordonnées du virement. Sans IBAN configuré sur le serveur, le paiement par virement reste fermé. */
@@ -49,22 +51,48 @@ export function getPaymentDetails() {
   return { paypalEmail: getPaypalEmail(), transfer: getTransferDetails(), mobile: getMobileMoney(), wero: getWero() };
 }
 
-/** Phrase qui explique comment payer (emails des commandes et des réservations). */
-export function paymentInstructionText(method: string, totalCents: number, reference: string, proofHint: boolean) {
-  const total = formatPrice(totalCents);
+/** Montant d'une commande ou d'une réservation : prix en euros, et montant payé dans sa devise s'il est connu. */
+type PayableAmount = { totalCents: number; currency?: string | null; payAmount?: number | null };
+
+/**
+ * Phrase qui explique comment payer (emails des commandes et des réservations), dans la langue du client.
+ * Le montant est celui gardé sur la commande, dans sa devise (orderAmount) : jamais reconverti.
+ */
+export function paymentInstructionText(method: string, amount: PayableAmount, reference: string, proofHint: boolean, lang: Lang = "fr") {
+  const t = makeT(lang);
+  const paid = orderAmount({ ...amount, method });
+  const total = formatMinor(paid.minor, paid.currency, lang);
+  const label = methodLabel(method, lang);
   const { paypalEmail, transfer, mobile, wero } = getPaymentDetails();
   const mobileNumber = isMobileMethod(method) ? mobile[method] : null;
   if (mobileNumber) {
-    return `Envoie ${formatFcfa(totalCents)} (${total}) par ${METHOD_LABELS[method]} au ${mobileNumber}${mobile.name ? ` (${mobile.name})` : ""}, avec la référence ${reference} en message si possible.${proofHint ? " Ensuite, envoie la capture du paiement depuis ton espace : je valide dès réception." : ""}`;
+    // Équivalent en euros entre parenthèses, en français seulement (comme avant).
+    const euros = lang === "fr" && paid.currency === "XOF" ? ` (${formatPrice(amount.totalCents)})` : "";
+    const name = mobile.name ? ` (${mobile.name})` : "";
+    return t(
+      `Envoie ${total}${euros} par ${label} au ${mobileNumber}${name}, avec la référence ${reference} en message si possible.${proofHint ? " Ensuite, envoie la capture du paiement depuis ton espace : je valide dès réception." : ""}`,
+      `Send ${total} with ${label} to ${mobileNumber}${name}, with the reference ${reference} in the message if you can.${proofHint ? " Then send a screenshot of the payment from your account: I'll confirm your order as soon as I get it." : ""}`,
+    );
   }
   if (method === "wero" && wero) {
-    return `Envoie ${total} avec Wero (depuis l'app de ta banque ou l'app Wero) au ${wero.id}${wero.name ? ` (${wero.name})` : ""}, avec la référence ${reference} dans le message.`;
+    const name = wero.name ? ` (${wero.name})` : "";
+    return t(
+      `Envoie ${total} avec Wero (depuis l'app de ta banque ou l'app Wero) au ${wero.id}${name}, avec la référence ${reference} dans le message.`,
+      `Send ${total} with Wero (from your banking app or the Wero app) to ${wero.id}${name}, with the reference ${reference} in the message.`,
+    );
   }
   if (method === "paypal" && paypalEmail) {
-    return `Envoie ${total} sur PayPal à ${paypalEmail}, en paiement de biens ou services, avec la référence ${reference} dans le message.`;
+    const pounds = paid.currency === "GBP" ? t(" (en livres sterling, GBP)", " (in pounds, GBP)") : "";
+    return t(
+      `Envoie ${total}${pounds} sur PayPal à ${paypalEmail}, en paiement de biens ou services, avec la référence ${reference} dans le message.`,
+      `Send ${total}${pounds} on PayPal to ${paypalEmail}, as a payment for goods or services, with the reference ${reference} in the message.`,
+    );
   }
   if (transfer) {
-    return `Fais un virement de ${total} à ${transfer.holder}, IBAN ${transfer.iban}, avec la référence ${reference} dans le libellé.`;
+    return t(
+      `Fais un virement de ${total} à ${transfer.holder}, IBAN ${transfer.iban}, avec la référence ${reference} dans le libellé.`,
+      `Make a bank transfer of ${total} to ${transfer.holder}, IBAN ${transfer.iban}, with the reference ${reference} as the payment reference.`,
+    );
   }
   return null;
 }

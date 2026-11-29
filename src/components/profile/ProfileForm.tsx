@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Camera, CheckCircle2, Loader2 } from "lucide-react";
 import { updateProfile } from "@/app/actions/profile";
 import { Avatar } from "@/components/dashboard/Avatar";
+import { useT } from "@/components/i18n/Prefs";
 import { splitPhone } from "@/lib/phone";
 
 export const input =
@@ -25,6 +26,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const phone = splitPhone(profile.phone);
   const today = new Date().toISOString().slice(0, 10);
+  const t = useT();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,7 +34,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
     setMessage(null);
     start(async () => {
       const result = await updateProfile(formData);
-      setMessage("error" in result ? { ok: false, text: result.error } : { ok: true, text: "Profil enregistré." });
+      setMessage("error" in result ? { ok: false, text: result.error } : { ok: true, text: t("Profil enregistré.", "Profile saved.") });
     });
   }
 
@@ -42,7 +44,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
         <Avatar name={profile.name} image={removeAvatar ? null : preview} size={72} />
         <div className="space-y-2">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm transition-colors hover:bg-white/5">
-            <Camera size={16} /> {preview && !removeAvatar ? "Changer la photo" : "Ajouter une photo"}
+            <Camera size={16} /> {preview && !removeAvatar ? t("Changer la photo", "Change photo") : t("Ajouter une photo", "Add a photo")}
             <input
               type="file"
               name="avatar"
@@ -66,16 +68,16 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
                 onChange={(e) => setRemoveAvatar(e.target.checked)}
                 className="accent-white"
               />
-              Supprimer la photo
+              {t("Supprimer la photo", "Remove photo")}
             </label>
           )}
-          <p className="text-xs text-muted">JPG, PNG ou WebP, 5 Mo max.</p>
+          <p className="text-xs text-muted">{t("JPG, PNG ou WebP, 5 Mo max.", "JPG, PNG or WebP, 5 MB max.")}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <label className="block">
-          <span className="text-sm font-medium">Nom *</span>
+          <span className="text-sm font-medium">{t("Nom *", "Name *")}</span>
           <input name="name" required minLength={2} maxLength={80} defaultValue={profile.name} autoComplete="name" className={input} />
         </label>
         <label className="block">
@@ -86,7 +88,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <span className="text-sm font-medium">Téléphone</span>
+          <span className="text-sm font-medium">{t("Téléphone", "Phone")}</span>
           <div className="mt-1.5 flex gap-2">
             <div className="w-[76px] shrink-0">
               <input
@@ -97,7 +99,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
                 defaultValue={phone.code}
                 placeholder="+33"
                 maxLength={5}
-                aria-label="Indicatif"
+                aria-label={t("Indicatif", "Country code")}
                 className={`${input} mt-0 text-center`}
               />
             </div>
@@ -111,10 +113,10 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
               className={`${input} mt-0 min-w-0`}
             />
           </div>
-          <span className="mt-1 block text-xs text-muted">Pour te joindre le jour de ta session.</span>
+          <span className="mt-1 block text-xs text-muted">{t("Pour te joindre le jour de ta session.", "So we can reach you if needed.")}</span>
         </div>
         <label className="block">
-          <span className="text-sm font-medium">Date de naissance</span>
+          <span className="text-sm font-medium">{t("Date de naissance", "Date of birth")}</span>
           <input
             name="birthDate"
             type="date"
@@ -130,8 +132,13 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-background/40 p-4">
         <input type="checkbox" name="marketing" defaultChecked={profile.marketing} className="mt-0.5 h-4 w-4 accent-white" />
         <span>
-          <span className="block text-sm font-medium">Recevoir les nouveautés et les promos par email</span>
-          <span className="block text-xs text-muted">Nouveaux plugins, mises à jour et offres. Un email de temps en temps, désinscription en un clic.</span>
+          <span className="block text-sm font-medium">{t("Recevoir les nouveautés et les promos par email", "Get news and deals by email")}</span>
+          <span className="block text-xs text-muted">
+            {t(
+              "Nouveaux plugins, mises à jour et offres. Un email de temps en temps, désinscription en un clic.",
+              "New plugins, updates and offers. An email now and then, one-click unsubscribe.",
+            )}
+          </span>
         </span>
       </label>
 
@@ -142,7 +149,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
         >
           {pending && <Loader2 size={16} className="animate-spin" />}
-          Enregistrer
+          {t("Enregistrer", "Save")}
         </button>
         {message && (
           <p role="status" className={`flex items-center gap-1.5 text-sm ${message.ok ? "text-foreground" : "text-red-300"}`}>

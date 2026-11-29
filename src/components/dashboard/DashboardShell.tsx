@@ -4,6 +4,8 @@ import { AudioLines, House, ShoppingBag } from "lucide-react";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartLink } from "@/components/cart/CartLink";
 import { Logo } from "@/components/landing/Logo";
+import { makeT } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { currentSite } from "@/lib/site-server";
 import type { Site } from "@/lib/sites";
 import { Avatar } from "./Avatar";
@@ -17,10 +19,11 @@ import { SignOutButton } from "./SignOutButton";
 type User = { name: string; email: string; image?: string | null; role: string };
 
 // Liens vers le site public, écrits en toutes lettres pour que le client retrouve toujours la boutique.
-const PUBLIC_LINKS: Record<Site, { href: string; label: string; Icon: typeof ShoppingBag }[]> = {
+// Libellés anglais : seulement sur la boutique (mix. reste en français).
+const PUBLIC_LINKS: Record<Site, { href: string; label: string; labelEn?: string; Icon: typeof ShoppingBag }[]> = {
   shop: [
-    { href: "/", label: "Accueil", Icon: House },
-    { href: "/boutique", label: "Boutique", Icon: ShoppingBag },
+    { href: "/", label: "Accueil", labelEn: "Home", Icon: House },
+    { href: "/boutique", label: "Boutique", labelEn: "Shop", Icon: ShoppingBag },
   ],
   mix: [
     { href: "/", label: "Accueil", Icon: House },
@@ -57,8 +60,10 @@ export async function DashboardShell({
   const isAdmin = user.role === "admin";
   // Le menu suit le site : plugins sur swell-audio.fr, réservations sur mix.swell-audio.fr.
   const site = await currentSite();
+  const t = makeT(site === "mix" ? "fr" : await getLang());
+  const links = PUBLIC_LINKS[site].map((l) => ({ ...l, label: l.labelEn ? t(l.label, l.labelEn) : l.label }));
   // Le lien principal vers le catalogue : la boutique de plugins, ou les instrumentales sur mix.
-  const browseLink = PUBLIC_LINKS[site][1];
+  const browseLink = links[1];
   const counts = isAdmin ? await adminCounts() : { bookings: 0, orders: 0, passes: 0, support: 0 };
 
   return (
@@ -69,7 +74,7 @@ export async function DashboardShell({
           <div className="flex items-center gap-4 lg:gap-6">
             <Logo />
             <nav aria-label="Site" className="hidden items-center gap-1 md:flex">
-              {PUBLIC_LINKS[site].map(({ href, label, Icon }) => (
+              {links.map(({ href, label, Icon }) => (
                 <Link
                   key={href}
                   href={href}
@@ -86,7 +91,7 @@ export async function DashboardShell({
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <CartLink />
-            <Link href="/compte/profil" aria-label="Mon profil" className="flex items-center gap-3 rounded-lg px-1.5 py-1 transition-colors hover:bg-white/5">
+            <Link href="/compte/profil" aria-label={t("Mon profil", "My profile")} className="flex items-center gap-3 rounded-lg px-1.5 py-1 transition-colors hover:bg-white/5">
               <div className="hidden text-right lg:block">
                 <p className="text-sm font-medium leading-tight">{user.name}</p>
                 <p className="text-xs text-muted">{user.email}</p>

@@ -3,10 +3,12 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, Upload } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 
 /** Envoi de la capture du paiement mobile money : l'admin la vérifie puis valide la commande. */
 export function ProofUpload({ orderId, sentAt }: { orderId: string; sentAt: Date | null }) {
   const router = useRouter();
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(sentAt ? "sent" : "idle");
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function ProofUpload({ orderId, sentAt }: { orderId: string; sentAt: Date
       return;
     }
     const body = await res.json().catch(() => ({}));
-    setError(body.error ?? "L'envoi a échoué, réessaie.");
+    setError(body.error ?? t("L'envoi a échoué, réessaie.", "The upload failed, try again."));
     setStatus("error");
   }
 
@@ -41,9 +43,14 @@ export function ProofUpload({ orderId, sentAt }: { orderId: string; sentAt: Date
       {status === "sent" ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2.5 text-sm">
           <CheckCircle2 size={16} className="shrink-0" />
-          <span className="flex-1">Justificatif envoyé : je vérifie le paiement et je valide ta commande.</span>
+          <span className="flex-1">
+            {t(
+              "Justificatif envoyé : je vérifie le paiement et je valide ta commande.",
+              "Proof sent: I'll check the payment and confirm your order.",
+            )}
+          </span>
           <button type="button" onClick={() => input.current?.click()} className="text-xs text-muted underline underline-offset-2 hover:text-foreground">
-            Changer
+            {t("Changer", "Change")}
           </button>
         </div>
       ) : (
@@ -54,7 +61,7 @@ export function ProofUpload({ orderId, sentAt }: { orderId: string; sentAt: Date
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
         >
           {status === "sending" ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-          J&apos;ai payé : envoyer la capture
+          {t("J'ai payé : envoyer la capture", "I've paid: send the screenshot")}
         </button>
       )}
       {error && <p className="mt-2 text-xs text-red-300">{error}</p>}

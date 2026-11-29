@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, CalendarPlus, Clock, FlaskConical, Hand, KeyRound, MonitorSmartphone, Plug, Settings, ShoppingCart, X } from "lucide-react";
 import { completeOnboarding } from "@/app/actions/profile";
+import { useLang } from "@/components/i18n/Prefs";
 import type { Site } from "@/lib/sites";
 
 type Step = { Icon: typeof Hand; title: string; text: string };
@@ -76,10 +77,47 @@ const FINAL_ACTION: Record<Site, { href: string; label: string }> = {
   mix: { href: "/compte/profil", label: "Compléter mon profil" },
 };
 
+// Version anglaise du tutoriel de la boutique (celui de mix. reste en français).
+const SHOP_STEPS_EN: Step[] = [
+  {
+    Icon: Hand,
+    title: "Welcome to Swell",
+    text: "Here's your account in 30 seconds: your plugins, their licences, free trials and your cart.",
+  },
+  {
+    Icon: Plug,
+    title: "Find your plugins",
+    text: "After you buy, each plugin lands in \"My plugins\" (the plug icon in the menu): Windows and Mac downloads, plus your licence key.",
+  },
+  {
+    Icon: KeyRound,
+    title: "Activate your plugin",
+    text: "On first launch, paste your key into the plugin. You only need internet once, then it works offline, on 3 computers. You can remove a computer from \"My plugins\".",
+  },
+  {
+    Icon: FlaskConical,
+    title: "Try before you buy",
+    text: "On some plugins, the \"Try\" button on the product page gives you a trial key. If you buy it later, the same key becomes permanent: nothing to reinstall.",
+  },
+  {
+    Icon: ShoppingCart,
+    title: "Add, order, download",
+    text: "Add a plugin from the shop with the cart icon, then order from the cart on the side. Your files and key arrive as soon as the payment is checked.",
+  },
+];
+
+const UI = {
+  fr: { hi: "Salut", step: (n: number, of: number) => `Étape ${n} sur ${of}`, close: "Fermer le tutoriel", prev: "Précédent", skip: "Passer", later: "Plus tard", start: "C'est parti", next: "Suivant" },
+  en: { hi: "Hi", step: (n: number, of: number) => `Step ${n} of ${of}`, close: "Close the tour", prev: "Back", skip: "Skip", later: "Later", start: "Let's go", next: "Next" },
+};
+
 /** Mini tutoriel affiché une seule fois par site, à la première visite de l'espace. */
 export function OnboardingTour({ firstName, site }: { firstName: string; site: Site }) {
-  const steps = STEPS[site];
-  const action = FINAL_ACTION[site];
+  const lang = useLang();
+  const en = site === "shop" && lang === "en";
+  const ui = UI[en ? "en" : "fr"];
+  const steps = en ? SHOP_STEPS_EN : STEPS[site];
+  const action = en ? { ...FINAL_ACTION.shop, label: "See the plugins" } : FINAL_ACTION[site];
   const [open, setOpen] = useState(true);
   const [step, setStep] = useState(0);
   const dialog = useRef<HTMLDivElement>(null);
@@ -120,7 +158,7 @@ export function OnboardingTour({ firstName, site }: { firstName: string; site: S
         <button
           type="button"
           onClick={close}
-          aria-label="Fermer le tutoriel"
+          aria-label={ui.close}
           className="absolute top-4 right-4 rounded-md p-1.5 text-muted transition-colors hover:bg-white/10 hover:text-foreground"
         >
           <X size={18} />
@@ -130,7 +168,7 @@ export function OnboardingTour({ firstName, site }: { firstName: string; site: S
           <Icon size={22} />
         </span>
         <p className="mt-5 text-xs font-medium uppercase tracking-widest text-muted">
-          {step === 0 ? `Salut ${firstName}` : `Étape ${step} sur ${steps.length - 1}`}
+          {step === 0 ? `${ui.hi} ${firstName}` : ui.step(step, steps.length - 1)}
         </p>
         <h2 id="onboarding-title" className="mt-2 text-xl font-bold tracking-tight">
           {title}
@@ -146,17 +184,17 @@ export function OnboardingTour({ firstName, site }: { firstName: string; site: S
         <div className="mt-6 flex items-center justify-between gap-3">
           {step > 0 ? (
             <button type="button" onClick={() => setStep(step - 1)} className="text-sm text-muted hover:text-foreground">
-              Précédent
+              {ui.prev}
             </button>
           ) : (
             <button type="button" onClick={close} className="text-sm text-muted hover:text-foreground">
-              Passer
+              {ui.skip}
             </button>
           )}
           {last ? (
             <div className="flex items-center gap-2">
               <button type="button" onClick={close} className="rounded-lg border border-white/10 px-4 py-2 text-sm hover:bg-white/5">
-                Plus tard
+                {ui.later}
               </button>
               <Link
                 href={action.href}
@@ -172,7 +210,7 @@ export function OnboardingTour({ firstName, site }: { firstName: string; site: S
               onClick={() => setStep(step + 1)}
               className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
             >
-              {step === 0 ? "C'est parti" : "Suivant"}
+              {step === 0 ? ui.start : ui.next}
             </button>
           )}
         </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import type { Lang } from "./i18n";
 
 // Envoi d'emails via l'API Resend (https://resend.com), sans dépendance.
 // Sans RESEND_API_KEY (développement, ou avant configuration), les emails
@@ -12,7 +13,18 @@ export const ADMIN_NOTIFY_EMAIL =
   process.env.ADMIN_NOTIFY_EMAIL ?? (process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim() ?? "";
 
 // unsubscribeUrl : emails de campagne seulement (lien en bas de l'email et en-têtes List-Unsubscribe).
-type Email = { to: string; subject: string; title: string; paragraphs: string[]; cta?: { label: string; href: string }; unsubscribeUrl?: string };
+// lang : langue du destinataire (français par défaut) : attribut lang du HTML et textes du gabarit.
+type Email = {
+  to: string;
+  subject: string;
+  title: string;
+  paragraphs: string[];
+  cta?: { label: string; href: string };
+  unsubscribeUrl?: string;
+  lang?: Lang;
+};
+
+const unsubscribeLabel = (lang: Lang | undefined) => (lang === "en" ? "Unsubscribe from these emails" : "Ne plus recevoir ces emails");
 
 /** Envoie l'email ; renvoie false s'il n'a pas pu partir (adresse vide, Resend en erreur). */
 export async function sendEmail(email: Email): Promise<boolean> {
@@ -22,8 +34,8 @@ export async function sendEmail(email: Email): Promise<boolean> {
     email.title,
     "",
     ...email.paragraphs,
-    email.cta ? `\n${email.cta.label} : ${email.cta.href}` : "",
-    email.unsubscribeUrl ? `\nNe plus recevoir ces emails : ${email.unsubscribeUrl}` : "",
+    email.cta ? `\n${email.cta.label}${email.lang === "en" ? ":" : " :"} ${email.cta.href}` : "",
+    email.unsubscribeUrl ? `\n${unsubscribeLabel(email.lang)}${email.lang === "en" ? ":" : " :"} ${email.unsubscribeUrl}` : "",
   ].join("\n");
 
   const key = process.env.RESEND_API_KEY;
@@ -60,12 +72,12 @@ const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Gabarit noir et blanc aux couleurs du site, compatible avec les clients mail. */
-function renderHtml({ title, paragraphs, cta, unsubscribeUrl }: Email) {
+function renderHtml({ title, paragraphs, cta, unsubscribeUrl, lang }: Email) {
   const body = paragraphs.map((p) => `<p style="margin:0 0 14px;line-height:1.6;color:#d4d4d4">${escape(p)}</p>`).join("");
   const button = cta
     ? `<p style="margin:24px 0 0"><a href="${escape(cta.href)}" style="display:inline-block;background:#fafafa;color:#050505;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${escape(cta.label)}</a></p>`
     : "";
-  return `<!doctype html><html lang="fr"><body style="margin:0;background:#050505;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  return `<!doctype html><html lang="${lang === "en" ? "en" : "fr"}"><body style="margin:0;background:#050505;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050505;padding:32px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
 <tr><td style="padding:0 0 20px"><img src="${SITE_URL}/swell-mark.png" alt="" width="28" style="vertical-align:middle"> <span style="color:#fafafa;font-weight:800;letter-spacing:3px;vertical-align:middle;margin-left:8px">SWELL</span></td></tr>
@@ -73,7 +85,7 @@ function renderHtml({ title, paragraphs, cta, unsubscribeUrl }: Email) {
 <h1 style="margin:0 0 16px;font-size:20px;color:#fafafa">${escape(title)}</h1>${body}${button}
 </td></tr>
 <tr><td style="padding:20px 0 0;color:#777;font-size:12px">Swell · <a href="${SITE_URL}" style="color:#999">${SITE_URL.replace(/^https?:\/\//, "")}</a>${
-    unsubscribeUrl ? ` · <a href="${escape(unsubscribeUrl)}" style="color:#999">Ne plus recevoir ces emails</a>` : ""
+    unsubscribeUrl ? ` · <a href="${escape(unsubscribeUrl)}" style="color:#999">${unsubscribeLabel(lang)}</a>` : ""
   }</td></tr>
 </table></td></tr></table></body></html>`;
 }

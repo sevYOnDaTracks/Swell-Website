@@ -1,7 +1,9 @@
 "use client";
 
 import { Landmark } from "lucide-react";
-import { formatFcfa, METHOD_LABELS, type PayMethod } from "@/lib/payments";
+import { usePrefs, useT } from "@/components/i18n/Prefs";
+import { formatMinor, payCurrency, totalsIn } from "@/lib/money";
+import { methodHint, methodLabel, type PayMethod } from "@/lib/payments";
 
 // Pastilles aux couleurs de chaque moyen de paiement (texte, sans logo officiel).
 function Badge({ method }: { method: PayMethod }) {
@@ -20,41 +22,51 @@ function Badge({ method }: { method: PayMethod }) {
   return <Landmark size={20} />;
 }
 
-const HINTS: Record<PayMethod, string> = {
-  paypal: "Compte PayPal ou carte",
-  wero: "Depuis l'app de ta banque",
-  transfer: "Virement bancaire (IBAN)",
-  wave: "Mobile money · Côte d'Ivoire",
-  orange_money: "Mobile money · Côte d'Ivoire",
-};
+type Promo = { kind: string; value: number; discountCents: number } | null;
 
-/** Choix du moyen de paiement, en cartes côte à côte. */
+/**
+ * Choix du moyen de paiement, en cartes côte à côte.
+ * Avec lineCents (prix en euros des articles) et promo, chaque carte montre le montant exact à payer
+ * dans la devise de ce moyen (payCurrency) : même calcul que le serveur (src/lib/order-currency.ts).
+ * Sans lineCents (anciens appels : réservations, abonnement), comportement d'avant : FCFA en mobile money, aide sinon.
+ */
 export function PaymentMethodPicker({
   methods,
   value,
   onChange,
   totalCents,
-  legend = "Payer avec",
+  lineCents,
+  promo = null,
+  legend,
 }: {
   methods: PayMethod[];
   value: PayMethod | null;
   onChange: (m: PayMethod) => void;
   totalCents: number;
+  lineCents?: number[];
+  promo?: Promo;
   legend?: string;
 }) {
+  const { lang, currency, rates } = usePrefs();
+  const t = useT();
+  const amountFor = (m: PayMethod) => {
+    const cur = payCurrency(m, currency);
+    return formatMinor(totalsIn(lineCents ?? [totalCents], lineCents ? promo : null, cur, rates).total, cur, lang);
+  };
   return (
     <fieldset className="mt-5">
-      <legend className="text-sm font-medium">{legend}</legend>
+      <legend className="text-sm font-medium">{legend ?? t("Payer avec", "Pay with")}</legend>
       <div role="radiogroup" className="mt-2 grid grid-cols-2 gap-2">
         {methods.map((m) => {
           const selected = value === m;
+          const mobile = m === "wave" || m === "orange_money";
           return (
             <button
               key={m}
               type="button"
               role="radio"
               aria-checked={selected}
-              aria-label={METHOD_LABELS[m]}
+              aria-label={methodLabel(m, lang)}
               onClick={() => onChange(m)}
               className={`relative flex min-h-[84px] flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors ${
                 selected ? "border-white bg-white/10" : "border-white/10 bg-background/40 hover:border-white/30"
@@ -67,7 +79,14 @@ export function PaymentMethodPicker({
                 {selected && <span className="h-2 w-2 rounded-full bg-white" />}
               </span>
               <Badge method={m} />
-              <span className="text-xs text-muted">{m === "wave" || m === "orange_money" ? formatFcfa(totalCents) : HINTS[m]}</span>
+              {lineCents ? (
+                <span className="text-xs text-muted">
+                  <span className="block font-medium text-foreground/90 tabular-nums">{amountFor(m)}</span>
+                  {methodHint(m, lang)}
+                </span>
+              ) : (
+                <span className="text-xs text-muted">{mobile ? amountFor(m) : methodHint(m, lang)}</span>
+              )}
             </button>
           );
         })}

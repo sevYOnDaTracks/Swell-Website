@@ -1,11 +1,28 @@
 import { Paperclip } from "lucide-react";
+import type { Lang } from "@/lib/i18n";
 
 type Message = { id: string; author: "client" | "admin"; body: string; attachment: string | null; createdAt: Date };
 
-const when = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+const formats = {
+  fr: new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }),
+  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }),
+};
 
 /** Fil d'une demande de support : les messages du client et de Swell, avec leurs pièces jointes. */
-export function TicketThread({ messages, clientName, token, viewer }: { messages: Message[]; clientName: string; token?: string; viewer: "client" | "admin" }) {
+export function TicketThread({
+  messages,
+  clientName,
+  token,
+  viewer,
+  lang = "fr",
+}: {
+  messages: Message[];
+  clientName: string;
+  token?: string;
+  viewer: "client" | "admin";
+  lang?: Lang;
+}) {
+  const when = formats[lang];
   return (
     <ol className="space-y-3">
       {messages.map((m) => {
@@ -25,7 +42,7 @@ export function TicketThread({ messages, clientName, token, viewer }: { messages
                   rel="noopener noreferrer"
                   className={`mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${fromSwell ? "bg-black/10" : "bg-white/10"}`}
                 >
-                  <Paperclip size={13} /> Pièce jointe
+                  <Paperclip size={13} /> {lang === "en" ? "Attachment" : "Pièce jointe"}
                 </a>
               )}
             </div>

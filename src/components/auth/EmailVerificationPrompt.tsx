@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 import { authClient } from "@/lib/auth-client";
 
 const OPEN_EVENT = "swell:verifier-email";
@@ -28,6 +29,7 @@ export function EmailVerificationPrompt() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const open = () => setForced(true);
@@ -64,15 +66,20 @@ export function EmailVerificationPrompt() {
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-6 shadow-2xl">
         <MailCheck size={26} />
         <h2 id="verification-title" className="mt-4 text-xl font-bold tracking-tight">
-          Confirme ton adresse email
+          {t("Confirme ton adresse email", "Confirm your email address")}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-foreground/85">
-          Clique sur le lien envoyé à <span className="font-medium break-all">{user.email}</span>. Sans ça, tu ne peux ni commander, ni télécharger, ni réserver de session.
+          {t("Clique sur le lien envoyé à ", "Click the link sent to ")}
+          <span className="font-medium break-all">{user.email}</span>
+          {t(
+            ". Sans ça, tu ne peux ni commander, ni télécharger, ni réserver de session.",
+            ". Until then, you can't order, download or book a session.",
+          )}
         </p>
-        {sent && <p className="mt-3 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm">Email renvoyé. Regarde aussi dans tes spams.</p>}
+        {sent && <p className="mt-3 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm">{t("Email renvoyé. Regarde aussi dans tes spams.", "Email sent again. Check your spam folder too.")}</p>}
         {failed && (
           <p role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
-            L&apos;envoi a échoué, réessaie dans un instant.
+            {t("L'envoi a échoué, réessaie dans un instant.", "Sending failed, try again in a moment.")}
           </p>
         )}
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
@@ -82,10 +89,10 @@ export function EmailVerificationPrompt() {
             disabled={sending}
             className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
           >
-            {sending ? "Envoi…" : "Renvoyer l'email"}
+            {sending ? t("Envoi…", "Sending…") : t("Renvoyer l'email", "Resend email")}
           </button>
           <button type="button" onClick={close} className="rounded-lg border border-white/10 px-4 py-2.5 text-sm transition-colors hover:bg-white/5">
-            Plus tard
+            {t("Plus tard", "Later")}
           </button>
         </div>
       </div>

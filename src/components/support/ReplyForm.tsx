@@ -3,6 +3,8 @@
 import { useRef, useState, useTransition } from "react";
 import { Loader2, Paperclip, X } from "lucide-react";
 import { replyAsAdmin, replyToSupportTicket } from "@/app/actions/support";
+import { useT } from "@/components/i18n/Prefs";
+import type { Translator } from "@/lib/i18n";
 import { CANNED_REPLIES } from "@/lib/support-format";
 
 const field =
@@ -16,6 +18,9 @@ export function ReplyForm(props: { mode: "client"; reference: string; token?: st
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // L'admin reste en français ; le client voit le formulaire dans sa langue.
+  const userT = useT();
+  const t: Translator = props.mode === "admin" ? (fr) => fr : userT;
 
   function send(close: boolean) {
     if (!form.current) return;
@@ -71,7 +76,13 @@ export function ReplyForm(props: { mode: "client"; reference: string; token?: st
           required
           rows={props.mode === "admin" ? 7 : 4}
           maxLength={5000}
-          placeholder={props.mode === "admin" ? "Ta réponse au client…" : props.closed ? "Toujours un souci ? Écris ici : la demande sera rouverte." : "Ajoute une précision ou réponds…"}
+          placeholder={
+            props.mode === "admin"
+              ? "Ta réponse au client…"
+              : props.closed
+                ? t("Toujours un souci ? Écris ici : la demande sera rouverte.", "Still having trouble? Write here: the request will be reopened.")
+                : t("Ajoute une précision ou réponds…", "Add a detail or reply…")
+          }
           className={`${field} resize-y`}
         />
       </label>
@@ -87,7 +98,7 @@ export function ReplyForm(props: { mode: "client"; reference: string; token?: st
             <Paperclip size={14} /> {fileName}
             <button
               type="button"
-              aria-label="Retirer la pièce jointe"
+              aria-label={t("Retirer la pièce jointe", "Remove the attachment")}
               onClick={() => {
                 if (fileInput.current) fileInput.current.value = "";
                 setFileName(null);
@@ -99,7 +110,7 @@ export function ReplyForm(props: { mode: "client"; reference: string; token?: st
           </span>
         ) : (
           <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-2 text-sm text-muted hover:text-foreground">
-            <Paperclip size={14} /> Joindre un fichier
+            <Paperclip size={14} /> {t("Joindre un fichier", "Attach a file")}
           </button>
         )}
         <div className="flex gap-2">
@@ -109,7 +120,7 @@ export function ReplyForm(props: { mode: "client"; reference: string; token?: st
             </button>
           )}
           <button type="submit" disabled={pending || !body.trim()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-40">
-            {pending && <Loader2 size={15} className="animate-spin" />} {props.mode === "admin" ? "Envoyer" : "Envoyer"}
+            {pending && <Loader2 size={15} className="animate-spin" />} {t("Envoyer", "Send")}
           </button>
         </div>
       </div>

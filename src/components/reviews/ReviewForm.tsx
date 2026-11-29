@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Loader2, Star } from "lucide-react";
 import { deleteMyReview, saveReview } from "@/app/actions/reviews";
+import { useT } from "@/components/i18n/Prefs";
 
 export type ExistingReview = { rating: number; title: string; body: string; daw: string | null; os: string | null; hidden: boolean };
 
@@ -11,8 +12,10 @@ const input =
 const DAWS = ["Ableton Live", "FL Studio", "Logic Pro", "Pro Tools", "Cubase", "Studio One", "Reaper", "Bitwig", "Autre"];
 const SYSTEMS = ["macOS", "Windows"];
 const ratingWords = ["", "Décevant", "Moyen", "Bien", "Très bien", "Excellent"];
+const ratingWordsEn = ["", "Disappointing", "Average", "Good", "Very good", "Excellent"];
 
 export function ReviewForm({ productId, existing }: { productId: string; existing: ExistingReview | null }) {
+  const t = useT();
   const [editing, setEditing] = useState(!existing);
   const [rating, setRating] = useState(existing?.rating ?? 0);
   const [hover, setHover] = useState(0);
@@ -23,22 +26,22 @@ export function ReviewForm({ productId, existing }: { productId: string; existin
   if (!editing && existing) {
     return (
       <div className="rounded-2xl border border-white/10 bg-surface p-5 text-sm">
-        <p className="font-medium">{done ? "Merci pour ton avis !" : "Tu as déjà donné ton avis sur ce produit."}</p>
-        {existing.hidden && <p className="mt-1 text-muted">Il a été masqué par la modération. Tu peux le modifier.</p>}
+        <p className="font-medium">{done ? t("Merci pour ton avis !", "Thanks for your review!") : t("Tu as déjà donné ton avis sur ce produit.", "You've already reviewed this product.")}</p>
+        {existing.hidden && <p className="mt-1 text-muted">{t("Il a été masqué par la modération. Tu peux le modifier.", "It was hidden by moderation. You can edit it.")}</p>}
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-white/15 px-3 py-1.5 hover:bg-white/10">
-            Modifier
+            {t("Modifier", "Edit")}
           </button>
           <button
             type="button"
             disabled={pending}
             onClick={() => {
-              if (!confirm("Supprimer ton avis ?")) return;
+              if (!confirm(t("Supprimer ton avis ?", "Delete your review?"))) return;
               start(() => deleteMyReview(productId));
             }}
             className="rounded-lg px-3 py-1.5 text-muted hover:text-foreground disabled:opacity-50"
           >
-            Supprimer
+            {t("Supprimer", "Delete")}
           </button>
         </div>
       </div>
@@ -68,16 +71,16 @@ export function ReviewForm({ productId, existing }: { productId: string; existin
         });
       }}
     >
-      <h3 className="font-semibold">{existing ? "Modifier mon avis" : "Donner mon avis"}</h3>
+      <h3 className="font-semibold">{existing ? t("Modifier mon avis", "Edit my review") : t("Donner mon avis", "Write a review")}</h3>
 
       <fieldset>
-        <legend className="text-sm">Ta note</legend>
+        <legend className="text-sm">{t("Ta note", "Your rating")}</legend>
         <div className="mt-1 flex items-center gap-1" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((i) => (
             <button
               key={i}
               type="button"
-              aria-label={`${i} étoile${i > 1 ? "s" : ""}`}
+              aria-label={t(`${i} étoile${i > 1 ? "s" : ""}`, `${i} star${i > 1 ? "s" : ""}`)}
               aria-pressed={rating === i}
               onMouseEnter={() => setHover(i)}
               onClick={() => setRating(i)}
@@ -86,16 +89,16 @@ export function ReviewForm({ productId, existing }: { productId: string; existin
               <Star size={26} className={i <= shown ? "fill-amber-400 text-amber-400" : "text-white/25"} />
             </button>
           ))}
-          <span className="ml-2 text-sm text-muted">{ratingWords[shown]}</span>
+          <span className="ml-2 text-sm text-muted">{t(ratingWords[shown], ratingWordsEn[shown])}</span>
         </div>
       </fieldset>
 
       <label className="block text-sm">
-        Titre <span className="text-muted">(facultatif)</span>
-        <input name="title" maxLength={120} defaultValue={existing?.title} placeholder="Ex. : Parfait sur les voix" className={input} />
+        {t("Titre", "Title")} <span className="text-muted">{t("(facultatif)", "(optional)")}</span>
+        <input name="title" maxLength={120} defaultValue={existing?.title} placeholder={t("Ex. : Parfait sur les voix", "E.g. Perfect on vocals")} className={input} />
       </label>
       <label className="block text-sm">
-        Ton avis
+        {t("Ton avis", "Your review")}
         <textarea
           name="body"
           required
@@ -103,22 +106,24 @@ export function ReviewForm({ productId, existing }: { productId: string; existin
           maxLength={3000}
           rows={5}
           defaultValue={existing?.body}
-          placeholder="Le son, la facilité de prise en main, la charge CPU, ce que tu aimerais voir amélioré…"
+          placeholder={t("Le son, la facilité de prise en main, la charge CPU, ce que tu aimerais voir amélioré…", "The sound, how easy it is to use, CPU load, what you'd like to see improved…")}
           className={input}
         />
       </label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block text-sm">
-          DAW <span className="text-muted">(facultatif)</span>
+          DAW <span className="text-muted">{t("(facultatif)", "(optional)")}</span>
           <select name="daw" defaultValue={existing?.daw ?? ""} className={input}>
             <option value="">—</option>
             {DAWS.map((d) => (
-              <option key={d}>{d}</option>
+              <option key={d} value={d}>
+                {d === "Autre" ? t("Autre", "Other") : d}
+              </option>
             ))}
           </select>
         </label>
         <label className="block text-sm">
-          Système <span className="text-muted">(facultatif)</span>
+          {t("Système", "System")} <span className="text-muted">{t("(facultatif)", "(optional)")}</span>
           <select name="os" defaultValue={existing?.os ?? ""} className={input}>
             <option value="">—</option>
             {SYSTEMS.map((d) => (
@@ -139,15 +144,15 @@ export function ReviewForm({ productId, existing }: { productId: string; existin
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
         >
           {pending && <Loader2 size={16} className="animate-spin" />}
-          Publier mon avis
+          {t("Publier mon avis", "Post my review")}
         </button>
         {existing && (
           <button type="button" onClick={() => setEditing(false)} className="text-sm text-muted hover:text-foreground">
-            Annuler
+            {t("Annuler", "Cancel")}
           </button>
         )}
       </div>
-      <p className="text-xs text-muted">Ton prénom et l&apos;initiale de ton nom seront affichés avec ton avis.</p>
+      <p className="text-xs text-muted">{t("Ton prénom et l'initiale de ton nom seront affichés avec ton avis.", "Your first name and last initial will be shown with your review.")}</p>
     </form>
   );
 }

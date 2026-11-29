@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useT } from "@/components/i18n/Prefs";
 
 const COLLAPSED_HEIGHT = 168; // ~6 lignes
 
 /** Description longue repliée par défaut. Le texte complet reste dans le HTML (lisible par Google). */
 export function CollapsibleDescription({ text }: { text: string }) {
+  const t = useT();
   const ref = useRef<HTMLParagraphElement>(null);
   const [long, setLong] = useState(true);
   const [open, setOpen] = useState(false);
@@ -36,7 +38,7 @@ export function CollapsibleDescription({ text }: { text: string }) {
           aria-expanded={open}
           className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:underline"
         >
-          {open ? "Réduire" : "Lire la suite"}
+          {open ? t("Réduire", "Show less") : t("Lire la suite", "Read more")}
           <ChevronDown size={16} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
         </button>
       )}

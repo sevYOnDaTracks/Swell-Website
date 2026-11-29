@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CornerDownLeft, Loader2, Piano, Search, X } from "lucide-react";
 import { getSearchCatalog, type SearchItem } from "@/app/actions/search";
-import { formatPrice, mediaUrl, productPath, productTypeLabels } from "@/lib/shop-format";
+import { useLang, useMoney, useT } from "@/components/i18n/Prefs";
+import { mediaUrl, productPath, productTypeLabel } from "@/lib/shop-format";
+import type { Lang } from "@/lib/i18n";
 import type { ProductType } from "@/db/schema";
 import type { Site } from "@/lib/sites";
 
-// Catalogue chargé une fois par page, à la première ouverture.
-const cache: Partial<Record<Site, Promise<SearchItem[]>>> = {};
+// Catalogue chargé une fois par page (et par langue), à la première ouverture.
+const cache: Partial<Record<`${Site}-${Lang}`, Promise<SearchItem[]>>> = {};
+
+const typeLabel = (type: string, lang: Lang) => productTypeLabel(type as ProductType, lang) ?? type;
 
 const normalize = (s: string) =>
   s
@@ -21,6 +25,7 @@ const normalize = (s: string) =>
 /** Loupe de la barre du haut : ouvre la recherche (aussi avec ⌘K, Ctrl+K ou /). */
 export function SearchButton({ site, compact = false }: { site: Site; compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     // Raccourcis sur la version ordinateur seulement (la barre mobile a aussi sa loupe).
@@ -40,18 +45,18 @@ export function SearchButton({ site, compact = false }: { site: Site; compact?: 
   return (
     <>
       {compact ? (
-        <button type="button" onClick={() => setOpen(true)} aria-label="Rechercher" className="rounded-md p-2 text-muted hover:text-foreground">
+        <button type="button" onClick={() => setOpen(true)} aria-label={t("Rechercher", "Search")} className="rounded-md p-2 text-muted hover:text-foreground">
           <Search size={21} />
         </button>
       ) : (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Rechercher"
+          aria-label={t("Rechercher", "Search")}
           className="flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm text-muted transition-colors hover:bg-white/10 hover:text-foreground lg:w-60 lg:border lg:border-white/10 lg:bg-white/[0.04] lg:px-3 lg:hover:border-white/25 lg:hover:bg-white/[0.04]"
         >
           <Search size={17} className="shrink-0" />
-          <span className="hidden flex-1 text-left lg:inline">{site === "mix" ? "Rechercher une prod" : "Rechercher un plugin"}</span>
+          <span className="hidden flex-1 text-left lg:inline">{site === "mix" ? t("Rechercher une prod", "Search beats") : t("Rechercher un plugin", "Search plugins")}</span>
           <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 font-sans text-[11px] lg:inline">⌘K</kbd>
         </button>
       )}
@@ -62,6 +67,9 @@ export function SearchButton({ site, compact = false }: { site: Site; compact?: 
 
 function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
   const router = useRouter();
+  const t = useT();
+  const lang = useLang();
+  const money = useMoney();
   const input = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [query, setQuery] = useState("");
@@ -73,12 +81,12 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     let alive = true;
-    (cache[site] ??= getSearchCatalog(site)).then((list) => alive && setItems(list));
+    (cache[`${site}-${lang}`] ??= getSearchCatalog(site)).then((list) => alive && setItems(list));
     return () => {
       alive = false;
       document.body.style.overflow = previous;
     };
-  }, [site]);
+  }, [site, lang]);
 
   const results = useMemo(() => {
     if (!items) return [];
@@ -88,7 +96,7 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
     return items
       .map((p) => {
         const name = normalize(p.name);
-        const hay = normalize(`${p.name} ${p.shortDescription} ${p.genres.join(" ")} ${productTypeLabels[p.type as ProductType] ?? ""}`);
+        const hay = normalize(`${p.name} ${p.shortDescription} ${p.genres.join(" ")} ${typeLabel(p.type, lang)}`);
         if (!words.every((w) => hay.includes(w))) return null;
         // Les noms qui commencent par la recherche d'abord, puis ceux qui la contiennent, puis la description.
         const score = name.replace(/^swell\s+/, "").startsWith(q) ? 0 : name.includes(q) ? 1 : 2;
@@ -98,7 +106,7 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
       .sort((a, b) => a.score - b.score)
       .slice(0, 8)
       .map((r) => r.p);
-  }, [items, query]);
+  }, [items, query, lang]);
 
   const go = (href: string) => {
     onClose();
@@ -127,7 +135,7 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Recherche"
+        aria-label={t("Recherche", "Search")}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
         className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-surface shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]"
@@ -141,11 +149,11 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
               setQuery(e.target.value);
               setActive(0);
             }}
-            placeholder={site === "mix" ? "Une prod, un style, une tonalité…" : "Un plugin, un effet, un instrument…"}
-            aria-label="Rechercher"
+            placeholder={site === "mix" ? t("Une prod, un style, une tonalité…", "A beat, a style, a key…") : t("Un plugin, un effet, un instrument…", "A plugin, an effect, an instrument…")}
+            aria-label={t("Rechercher", "Search")}
             className="h-14 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted"
           />
-          <button type="button" onClick={onClose} aria-label="Fermer la recherche" className="rounded-md p-1.5 text-muted hover:bg-white/10 hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label={t("Fermer la recherche", "Close search")} className="rounded-md p-1.5 text-muted hover:bg-white/10 hover:text-foreground">
             <X size={18} />
           </button>
         </div>
@@ -153,13 +161,13 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {items === null ? (
             <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
-              <Loader2 size={16} className="animate-spin" /> Chargement
+              <Loader2 size={16} className="animate-spin" /> {t("Chargement", "Loading")}
             </p>
           ) : results.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted">Rien ne correspond à « {query.trim()} ».</p>
+            <p className="py-10 text-center text-sm text-muted">{t(`Rien ne correspond à « ${query.trim()} ».`, `Nothing matches “${query.trim()}”.`)}</p>
           ) : (
             <>
-              {!query.trim() && <p className="px-3 pt-2 pb-1 text-xs text-muted">Nouveautés</p>}
+              {!query.trim() && <p className="px-3 pt-2 pb-1 text-xs text-muted">{t("Nouveautés", "New releases")}</p>}
               <ul>
                 {results.map((p, i) => (
                   <li key={p.id}>
@@ -179,13 +187,13 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{p.name}</span>
                         <span className="block truncate text-sm text-muted">
-                          {productTypeLabels[p.type as ProductType] ?? p.type}
+                          {typeLabel(p.type, lang)}
                           {p.shortDescription ? ` · ${p.shortDescription}` : ""}
                         </span>
                       </span>
                       <span className="shrink-0 text-right text-sm tabular-nums">
-                        <span className="block font-semibold">{formatPrice(p.priceCents)}</span>
-                        {p.compareAtCents && <s className="block text-xs text-muted">{formatPrice(p.compareAtCents)}</s>}
+                        <span className="block font-semibold">{money.format(p.priceCents)}</span>
+                        {p.compareAtCents && <s className="block text-xs text-muted">{money.format(p.compareAtCents)}</s>}
                       </span>
                     </button>
                   </li>
@@ -202,11 +210,15 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
           className={`flex w-full items-center justify-between border-t border-white/10 px-5 py-3.5 text-sm transition-colors ${active === results.length ? "bg-white/[0.06]" : ""}`}
         >
           <span className="flex items-center gap-2">
-            {query.trim() ? `Voir tous les résultats pour « ${query.trim()} »` : site === "mix" ? "Toutes les instrumentales" : "Toute la boutique"}
+            {query.trim()
+              ? t(`Voir tous les résultats pour « ${query.trim()} »`, `See all results for “${query.trim()}”`)
+              : site === "mix"
+                ? t("Toutes les instrumentales", "All beats")
+                : t("Toute la boutique", "Whole shop")}
             <ArrowRight size={15} />
           </span>
           <span className="hidden items-center gap-1 text-xs text-muted sm:flex">
-            <CornerDownLeft size={13} /> pour ouvrir · Échap pour fermer
+            <CornerDownLeft size={13} /> {t("pour ouvrir · Échap pour fermer", "to open · Esc to close")}
           </span>
         </button>
       </div>

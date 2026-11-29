@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { getT } from "@/lib/i18n-server";
 import { parsePhoneInput } from "@/lib/phone";
 import { requireUser } from "@/lib/session";
 import { deleteUpload, saveUpload, UploadError } from "@/lib/storage";
@@ -26,9 +27,10 @@ function ageOn(birthDate: string, today: Date) {
 
 export async function updateProfile(formData: FormData): Promise<Result> {
   const me = await requireUser();
+  const t = await getT();
 
   const name = text(formData, "name");
-  if (name.length < 2) return { error: "Indique ton nom (2 caractères minimum)." };
+  if (name.length < 2) return { error: t("Indique ton nom (2 caractères minimum).", "Enter your name (2 characters minimum).") };
 
   const parsedPhone = parsePhoneInput(text(formData, "phoneCode"), text(formData, "phone"));
   if ("error" in parsedPhone) return { error: parsedPhone.error };
@@ -37,10 +39,10 @@ export async function updateProfile(formData: FormData): Promise<Result> {
   const birthDate = text(formData, "birthDate") || null;
   if (birthDate) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || Number.isNaN(Date.parse(birthDate))) {
-      return { error: "Date de naissance invalide." };
+      return { error: t("Date de naissance invalide.", "Invalid date of birth.") };
     }
     const age = ageOn(birthDate, new Date());
-    if (age < 0 || age > 120) return { error: "Date de naissance invalide." };
+    if (age < 0 || age > 120) return { error: t("Date de naissance invalide.", "Invalid date of birth.") };
   }
 
   const [current] = await db.select({ image: user.image }).from(user).where(eq(user.id, me.id));

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { T } from "@/components/i18n/Prefs";
 import { getPublicHomeSettings } from "@/lib/home";
 
 /** Bannière promo en haut des pages de la boutique (réglée dans Admin → Accueil). */
@@ -12,7 +13,7 @@ export async function AnnouncementBar() {
       <span className="font-medium">{bar.text}</span>
       {bar.href && (
         <span className="inline-flex items-center gap-1 font-semibold underline-offset-4 group-hover:underline">
-          {bar.linkLabel || "En profiter"} <ArrowRight size={15} />
+          {bar.linkLabel || <T fr="En profiter" en="Grab it" />} <ArrowRight size={15} />
         </span>
       )}
     </>

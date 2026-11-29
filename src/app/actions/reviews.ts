@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { product, review } from "@/db/schema";
 import { getReviewEligibility } from "@/lib/reviews";
 import { getCurrentUser, requireAdmin } from "@/lib/session";
+import { getT } from "@/lib/i18n-server";
 
 type ReviewInput = { productId: string; rating: number; title: string; body: string; daw: string; os: string };
 
@@ -13,16 +14,16 @@ const clean = (s: unknown, max: number) => String(s ?? "").replace(/\s+\n/g, "\n
 
 /** Crée ou modifie l'avis du client connecté (un seul par produit). */
 export async function saveReview(input: ReviewInput): Promise<{ error: string } | { ok: true }> {
-  const user = await getCurrentUser();
-  if (!user) return { error: "Connecte-toi pour laisser un avis." };
+  const [user, t] = await Promise.all([getCurrentUser(), getT()]);
+  if (!user) return { error: t("Connecte-toi pour laisser un avis.", "Log in to leave a review.") };
 
   const [row] = await db.select({ id: product.id }).from(product).where(and(eq(product.id, String(input.productId)), eq(product.published, true)));
-  if (!row) return { error: "Produit introuvable." };
+  if (!row) return { error: t("Produit introuvable.", "Product not found.") };
 
   const rating = Number(input.rating);
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Choisis une note de 1 à 5 étoiles." };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: t("Choisis une note de 1 à 5 étoiles.", "Pick a rating from 1 to 5 stars.") };
   const body = clean(input.body, 3000);
-  if (body.length < 20) return { error: "Écris au moins quelques phrases (20 caractères minimum)." };
+  if (body.length < 20) return { error: t("Écris au moins quelques phrases (20 caractères minimum).", "Write at least a few sentences (20 characters minimum).") };
   const title = clean(input.title, 120);
   const daw = clean(input.daw, 40) || null;
   const os = clean(input.os, 40) || null;
@@ -32,8 +33,8 @@ export async function saveReview(input: ReviewInput): Promise<{ error: string } 
     return {
       error:
         eligibility.reason === "trial_too_recent"
-          ? "Laisse-toi encore quelques jours d'essai avant de donner ton avis."
-          : "Les avis sont réservés aux clients et aux testeurs de la démo.",
+          ? t("Laisse-toi encore quelques jours d'essai avant de donner ton avis.", "Give the trial a few more days before leaving a review.")
+          : t("Les avis sont réservés aux clients et aux testeurs de la démo.", "Reviews are open to customers and demo testers only."),
     };
   }
 

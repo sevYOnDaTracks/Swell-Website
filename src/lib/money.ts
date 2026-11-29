@@ -2,7 +2,7 @@
 //
 // Les prix sont saisis et gardés en euros (centimes). Ils sont convertis à l'affichage :
 //  - franc CFA : taux fixe 655,957, arrondi aux 5 FCFA supérieurs (comme avant) ;
-//  - livre     : taux réglé dans l'admin (Admin → Commandes), prix rond en ,99 (24,65 £ → 24,99 £).
+//  - livre     : taux réglé dans l'admin (Admin → Commandes), prix rond en ,99 le plus proche (24,65 £ → 24,99 £ ; 16,15 £ → 15,99 £).
 // Le montant payé est calculé ligne par ligne, avec la même règle : le total affiché au client
 // est toujours la somme des prix qu'il a vus, et c'est ce montant qui est gardé sur la commande.
 
@@ -18,7 +18,7 @@ export type MoneyPrefs = { lang: Lang; currency: Currency; rates: Rates };
 export function priceIn(cents: number, currency: Currency, rates: Rates): number {
   if (cents <= 0) return 0;
   if (currency === "XOF") return Math.ceil(((cents / 100) * EUR_TO_XOF) / 5) * 5;
-  if (currency === "GBP") return Math.max(99, Math.ceil((cents * rates.gbpPerEur) / 100) * 100 - 1);
+  if (currency === "GBP") return Math.max(99, Math.round((cents * rates.gbpPerEur) / 100) * 100 - 1);
   return cents;
 }
 
@@ -64,6 +64,8 @@ export function formatMinor(minor: number, currency: Currency, lang: Lang, opts:
   return new Intl.NumberFormat(LOCALES[lang], {
     style: "currency",
     currency,
+    // « 24,99 £ » plutôt que « 24,99 £GB » en français.
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
   }).format(minor / 100);

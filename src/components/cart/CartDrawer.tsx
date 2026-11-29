@@ -6,11 +6,13 @@ import { getPaymentOptions } from "@/app/actions/cart";
 import type { PaymentOptions } from "@/lib/payments";
 import { closeCart, useCart, useCartDrawer } from "@/lib/cart";
 import { CartView } from "./CartView";
+import { useT } from "@/components/i18n/Prefs";
 
 /** Panier en panneau latéral : glisse depuis la droite, sans quitter la page. */
 export function CartDrawer({ browseHref }: { browseHref: string }) {
   const open = useCartDrawer();
   const { count } = useCart();
+  const t = useT();
   const [payments, setPayments] = useState<PaymentOptions | null>(null);
 
   // Moyens de paiement relus à chaque ouverture : ils s'ouvrent en réglant le serveur.
@@ -40,7 +42,7 @@ export function CartDrawer({ browseHref }: { browseHref: string }) {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Ton panier"
+        aria-label={t("Ton panier", "Your cart")}
         inert={!open}
         className={`absolute top-0 right-0 flex h-full w-full max-w-md flex-col border-l border-white/10 bg-background shadow-2xl transition-transform duration-300 ease-out ${
           open ? "translate-x-0" : "translate-x-full"
@@ -48,12 +50,12 @@ export function CartDrawer({ browseHref }: { browseHref: string }) {
       >
         <header className="flex items-center justify-between border-b border-white/5 px-5 py-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
-            <ShoppingCart size={18} /> Ton panier <span className="text-sm font-normal text-muted">({count})</span>
+            <ShoppingCart size={18} /> {t("Ton panier", "Your cart")} <span className="text-sm font-normal text-muted">({count})</span>
           </h2>
           <button
             type="button"
             onClick={closeCart}
-            aria-label="Fermer le panier"
+            aria-label={t("Fermer le panier", "Close cart")}
             className="rounded-full p-2 text-muted transition-colors hover:bg-white/10 hover:text-foreground"
           >
             <X size={18} />

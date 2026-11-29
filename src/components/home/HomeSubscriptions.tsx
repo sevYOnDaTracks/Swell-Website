@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, Bell, CalendarCheck, FlaskConical } from "lucide-react";
 import { FormulaCard, toCardPlugin } from "@/components/subscription/FormulaCard";
+import { getLang } from "@/lib/i18n-server";
+import { makeT } from "@/lib/i18n";
 import { getSubscribablePlugins } from "@/lib/shop";
+import { localizedProduct } from "@/lib/shop-format";
 import { enabledPlans, formulaIncludes, visibleFormulas } from "@/lib/subscription-plans";
 import { getPublicSubscriptionSettings } from "@/lib/subscriptions";
 
@@ -10,19 +13,20 @@ export async function HomeSubscriptions() {
   const settings = await getPublicSubscriptionSettings();
   const formulas = visibleFormulas(settings);
   if (!settings.enabled || formulas.length === 0) return null;
-  const plugins = await getSubscribablePlugins();
+  const [plugins, lang] = await Promise.all([getSubscribablePlugins(), getLang()]);
+  const t = makeT(lang);
   const trialFormula = formulas.find((f) => f.id === settings.trialFormulaId);
   const perks = [
-    settings.trialDays > 0 && trialFormula ? { Icon: FlaskConical, text: `${settings.trialDays} jours gratuits sur ${trialFormula.name}` } : null,
-    { Icon: Bell, text: "Un rappel avant la fin" },
-    { Icon: CalendarCheck, text: "Pas de prélèvement automatique" },
+    settings.trialDays > 0 && trialFormula ? { Icon: FlaskConical, text: t(`${settings.trialDays} jours gratuits sur ${trialFormula.name}`, `${settings.trialDays} days free on ${trialFormula.name}`) } : null,
+    { Icon: Bell, text: t("Un rappel avant la fin", "A reminder before it ends") },
+    { Icon: CalendarCheck, text: t("Pas de prélèvement automatique", "No automatic payments") },
   ].filter((p) => p !== null);
 
   return (
     <section id="abonnements" className="scroll-mt-20 border-y border-white/5 bg-surface/40 py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center">
-          <h2 className="font-condensed text-6xl leading-[0.95] tracking-tight uppercase sm:text-7xl">Tous tes plugins. Un seul pass.</h2>
+          <h2 className="font-condensed text-6xl leading-[0.95] tracking-tight uppercase sm:text-7xl">{t("Tous tes plugins. Un seul pass.", "All your plugins. One pass.")}</h2>
           <ul className="mt-8 flex flex-wrap justify-center gap-2">
             {perks.map(({ Icon, text }) => (
               <li key={text} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface px-4 py-2 text-sm">
@@ -42,7 +46,7 @@ export async function HomeSubscriptions() {
                 formula={f}
                 plan={plan}
                 maxPlugins={6}
-                plugins={plugins.filter((p) => formulaIncludes(f, p.id)).map(toCardPlugin)}
+                plugins={plugins.filter((p) => formulaIncludes(f, p.id)).map((p) => toCardPlugin(localizedProduct(p, lang)))}
                 cta={
                   <Link
                     href="/abonnement#formules"
@@ -50,7 +54,7 @@ export async function HomeSubscriptions() {
                       f.highlighted ? "bg-black text-white hover:bg-neutral-800" : "bg-primary text-black hover:bg-neutral-200"
                     }`}
                   >
-                    Choisir {f.name} <ArrowRight size={17} />
+                    {t("Choisir", "Choose")} {f.name} <ArrowRight size={17} />
                   </Link>
                 }
               />
@@ -58,9 +62,9 @@ export async function HomeSubscriptions() {
           })}
         </div>
         <p className="mt-8 text-center text-sm text-muted">
-          Pass d&apos;un mois ou d&apos;un an, payé comme une commande.{" "}
+          {t("Pass d'un mois ou d'un an, payé comme une commande.", "One-month or one-year pass, paid like an order.")}{" "}
           <Link href="/abonnement" className="text-foreground underline underline-offset-4">
-            Comparer les formules
+            {t("Comparer les formules", "Compare plans")}
           </Link>
         </p>
       </div>

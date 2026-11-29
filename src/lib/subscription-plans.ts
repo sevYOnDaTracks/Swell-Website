@@ -4,6 +4,8 @@
 // Chaque formule (ex. « Essentials », « All Access ») a ses pass (1 mois, 1 an), ses prix, ses promos
 // et sa liste de plugins. Un abonné a accès aux plugins de toutes les formules qu'il a en cours.
 
+import type { Lang } from "./i18n";
+
 export type Formula = {
   // Identifiant fixé à la création (gardé sur les commandes et les périodes d'accès).
   id: string;
@@ -85,6 +87,21 @@ export const PLANS = {
 
 export type Plan = keyof typeof PLANS;
 
+// Libellés anglais des pass (les libellés français ci-dessus restent ceux de l'admin et des commandes).
+const PLANS_EN = {
+  month: { label: "1 month", short: "month" },
+  year: { label: "1 year", short: "year" },
+} as const;
+
+/** Libellé du pass dans la langue du visiteur : « 1 mois » / « 1 month ». */
+export const planLabel = (plan: Plan, lang: Lang) => (lang === "en" ? PLANS_EN : PLANS)[plan].label;
+
+/** Unité courte du pass : « mois » / « month » (pour « 7,99 € / mois »). */
+export const planShort = (plan: Plan, lang: Lang) => (lang === "en" ? PLANS_EN : PLANS)[plan].short;
+
+/** Nom de l'abonnement affiché au client. */
+export const subscriptionName = (lang: Lang) => (lang === "en" ? "Swell subscription" : SUBSCRIPTION_NAME);
+
 export const isPlan = (v: string): v is Plan => v === "month" || v === "year";
 
 export const findFormula = (s: SubscriptionSettings, id: string | null | undefined) =>
@@ -159,6 +176,18 @@ export const SUBSCRIPTION_STATE_LABELS = {
   grace: "À renouveler",
   expired: "Terminé",
 } as const;
+
+const SUBSCRIPTION_STATE_LABELS_EN: Record<keyof typeof SUBSCRIPTION_STATE_LABELS, string> = {
+  none: "No subscription",
+  trial: "Free trial",
+  active: "Active",
+  grace: "Renew now",
+  expired: "Ended",
+};
+
+/** État d'abonnement dans la langue du visiteur. */
+export const subscriptionStateLabel = (state: keyof typeof SUBSCRIPTION_STATE_LABELS, lang: Lang) =>
+  lang === "en" ? SUBSCRIPTION_STATE_LABELS_EN[state] : SUBSCRIPTION_STATE_LABELS[state];
 
 /** Nom affiché d'un pass sur une commande : « All Access · 1 mois ». */
 export const passName = (f: Formula, plan: Plan) => `${f.name} · ${PLANS[plan].label}`;

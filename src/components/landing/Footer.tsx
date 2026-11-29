@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { T } from "@/components/i18n/Prefs";
+import { PrefsSwitcher } from "@/components/i18n/PrefsSwitcher";
 import { navLinksBySite } from "@/lib/content";
 import type { Site } from "@/lib/sites";
 import { Logo } from "./Logo";
@@ -27,9 +29,9 @@ export function CallToAction({ site = "mix" }: { site?: Site }) {
 }
 
 const legalLinks = [
-  { href: "/mentions-legales", label: "Mentions légales" },
-  { href: "/cgv", label: "CGV" },
-  { href: "/confidentialite", label: "Confidentialité" },
+  { href: "/mentions-legales", label: "Mentions légales", labelEn: "Legal notice" },
+  { href: "/cgv", label: "CGV", labelEn: "Terms of sale" },
+  { href: "/confidentialite", label: "Confidentialité", labelEn: "Privacy" },
 ];
 
 export function Footer({ site = "shop" }: { site?: Site }) {
@@ -42,22 +44,26 @@ export function Footer({ site = "shop" }: { site?: Site }) {
           {navLinks.map((l) => (
             <li key={l.href}>
               <Link href={l.href} className="hover:text-foreground">
-                {l.label}
+                {l.labelEn ? <T fr={l.label} en={l.labelEn} /> : l.label}
               </Link>
             </li>
           ))}
         </ul>
         <p className="text-xs text-muted">© 2026 Swell</p>
       </div>
-      <ul className="mx-auto mt-6 flex max-w-6xl flex-wrap justify-center gap-x-5 gap-y-2 px-4 text-xs text-muted/80 sm:justify-end sm:px-6">
-        {legalLinks.map((l) => (
-          <li key={l.href}>
-            <Link href={l.href} className="hover:text-foreground">
-              {l.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <div className="mx-auto mt-6 flex max-w-6xl flex-col-reverse items-center gap-4 px-4 sm:flex-row sm:justify-between sm:px-6">
+        {/* Langue et devise : boutique seulement (le site mix reste en français). */}
+        {site === "shop" ? <PrefsSwitcher /> : <span />}
+        <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted/80">
+          {legalLinks.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="hover:text-foreground">
+                <T fr={l.label} en={l.labelEn} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </footer>
   );
 }

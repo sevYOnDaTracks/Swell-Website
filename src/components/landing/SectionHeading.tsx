@@ -3,9 +3,9 @@ export function SectionHeading({
   title,
   description,
 }: {
-  eyebrow: string;
-  title: string;
-  description?: string;
+  eyebrow: React.ReactNode;
+  title: React.ReactNode;
+  description?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-2xl text-center">

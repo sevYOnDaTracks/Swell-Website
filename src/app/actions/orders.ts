@@ -16,6 +16,7 @@ import { withSalePrice } from "@/lib/shop-format";
 import { syncSubscriptionOrders } from "@/lib/subscriptions";
 import { recordOrder } from "@/lib/analytics";
 import { getCurrentUser, hasConfirmedEmail, requireAdmin, requireUser } from "@/lib/session";
+import { getLang, getT } from "@/lib/i18n-server";
 
 const MAX_PENDING_ORDERS = 5;
 
@@ -27,9 +28,10 @@ export async function claimFreeProduct(productId: string): Promise<ClaimResult> 
   if (!user) return { needsAccount: true };
   if (!hasConfirmedEmail(user)) return { needsVerification: true };
 
+  const t = await getT();
   const [row] = await db.select().from(product).where(and(eq(product.id, productId), eq(product.published, true)));
-  if (!row || row.priceCents !== 0) return { error: "Ce produit n'est pas gratuit." };
-  if (!row.downloadFile) return { error: "Le fichier n'est pas encore disponible." };
+  if (!row || row.priceCents !== 0) return { error: t("Ce produit n'est pas gratuit.", "This product isn't free.") };
+  if (!row.downloadFile) return { error: t("Le fichier n'est pas encore disponible.", "The file isn't available yet.") };
   if (await hasPurchased(user.id, row.id)) return { ok: true };
 
   db.transaction((tx) => insertFreeOrder(tx, user.id, [row]));
@@ -53,8 +55,10 @@ export async function createOrder(
   if (!user) return { needsAccount: true };
   if (!hasConfirmedEmail(user)) return { needsVerification: true };
 
+  const lang = await getLang();
+  const t = (fr: string, en: string) => (lang === "en" ? en : fr);
   const wanted = [...new Set(productIds.filter((id) => typeof id === "string"))].slice(0, 50);
-  if (wanted.length === 0) return { error: "Ton panier est vide." };
+  if (wanted.length === 0) return { error: t("Ton panier est vide.", "Your cart is empty.") };
 
   // Prix relus en base, prix barré en cours compris : c'est le prix payé qui est gardé sur la commande.
   const now = Date.now();
@@ -74,37 +78,41 @@ export async function createOrder(
   if (payable.length === 0) {
     if (freeRows.length === 0) {
       const unavailableFree = rows.find((p) => p.priceCents === 0);
-      return { error: unavailableFree ? `${unavailableFree.name} n'est pas encore disponible.` : "Ton panier est vide." };
+      return {
+        error: unavailableFree
+          ? t(`${unavailableFree.name} n'est pas encore disponible.`, `${unavailableFree.name} isn't available yet.`)
+          : t("Ton panier est vide.", "Your cart is empty."),
+      };
     }
     if (freeToClaim.length > 0) db.transaction((tx) => insertFreeOrder(tx, user.id, freeToClaim));
     return { ok: true, doneIds: freeDoneIds };
   }
 
-  if (!waivedWithdrawal) return { error: "Coche la case pour continuer." };
+  if (!waivedWithdrawal) return { error: t("Coche la case pour continuer.", "Tick the box to continue.") };
 
   const unavailable = payable.find((p) => !p.downloadFile);
-  if (unavailable) return { error: `${unavailable.name} n'est pas encore disponible : retire-le du panier.` };
+  if (unavailable) return { error: t(`${unavailable.name} n'est pas encore disponible : retire-le du panier.`, `${unavailable.name} isn't available yet: remove it from your cart.`) };
 
   for (const p of payable) {
-    if (await hasPurchased(user.id, p.id)) return { error: `Tu possèdes déjà ${p.name} : retire-le du panier.` };
+    if (await hasPurchased(user.id, p.id)) return { error: t(`Tu possèdes déjà ${p.name} : retire-le du panier.`, `You already own ${p.name}: remove it from your cart.`) };
   }
 
   const [pending] = await db
     .select({ total: count() })
     .from(shopOrder)
     .where(and(eq(shopOrder.userId, user.id), eq(shopOrder.status, "pending")));
-  if (pending.total >= MAX_PENDING_ORDERS) return { error: "Tu as déjà plusieurs commandes en attente : règle-les d'abord." };
+  if (pending.total >= MAX_PENDING_ORDERS) return { error: t("Tu as déjà plusieurs commandes en attente : règle-les d'abord.", "You already have several orders waiting for payment: settle those first.") };
 
   const subtotal = payable.reduce((sum, p) => sum + p.priceCents, 0);
-  const promo = rawPromoCode?.trim() ? await resolvePromo(rawPromoCode, subtotal, user.id) : null;
-  if (promo && "error" in promo) return { error: promo.error ?? "Ce code promo n'est pas valable." };
+  const promo = rawPromoCode?.trim() ? await resolvePromo(rawPromoCode, subtotal, user.id, lang) : null;
+  if (promo && "error" in promo) return { error: promo.error ?? t("Ce code promo n'est pas valable.", "This promo code isn't valid.") };
   const discountCents = promo?.discountCents ?? 0;
   const total = subtotal - discountCents;
 
   // Une remise de 100 % ne demande aucun paiement : la commande est validée tout de suite.
   const coveredByPromo = total === 0;
   const open = !!getPaymentOptions()[method];
-  if (!coveredByPromo && !open) return { error: "Ce moyen de paiement n'est pas encore ouvert." };
+  if (!coveredByPromo && !open) return { error: t("Ce moyen de paiement n'est pas encore ouvert.", "This payment method isn't open yet.") };
 
   const payment = await orderPayment(user.id, method, payable.map((p) => p.priceCents), promo && "code" in promo ? promo : null);
   const orderId = crypto.randomUUID();
@@ -217,7 +225,7 @@ export async function cancelMyOrder(orderId: string): Promise<{ ok: true } | { e
     .where(and(eq(shopOrder.id, orderId), eq(shopOrder.userId, user.id), eq(shopOrder.status, "pending")))
     .returning({ id: shopOrder.id });
   refresh();
-  if (updated.length === 0) return { error: "Cette commande ne peut plus être annulée." };
+  if (updated.length === 0) return { error: (await getT())("Cette commande ne peut plus être annulée.", "This order can't be cancelled any more.") };
   after(() => sendOrderEmails(orderId, "cancelled_by_client"));
   return { ok: true };
 }

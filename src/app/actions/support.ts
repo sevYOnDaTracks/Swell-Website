@@ -5,7 +5,9 @@ import { refresh } from "next/cache";
 import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { product, shopOrder, supportSubjects, supportStatuses, type SupportStatus, type SupportSubject } from "@/db/schema";
+import { product, shopOrder, supportSubjects, supportStatuses, user as userTable, type SupportStatus, type SupportSubject } from "@/db/schema";
+import { isLang, type Lang, type Translator } from "@/lib/i18n";
+import { getLang, getT } from "@/lib/i18n-server";
 import { saveProof, PROOF_TYPES } from "@/lib/proofs";
 import { isRateLimited } from "@/lib/rate-limit";
 import { getCurrentUser, requireAdmin } from "@/lib/session";
@@ -25,12 +27,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
 /** Capture jointe (facultative) : image ou PDF, 8 Mo max, rangée avec les fichiers privés. */
-async function readAttachment(form: FormData): Promise<{ file: string | null } | { error: string }> {
+async function readAttachment(form: FormData, t: Translator = (fr) => fr): Promise<{ file: string | null } | { error: string }> {
   const file = form.get("attachment");
   if (!(file instanceof File) || file.size === 0) return { file: null };
   const ext = PROOF_TYPES[file.type];
-  if (!ext) return { error: "La pièce jointe doit être une image (JPG, PNG, WebP) ou un PDF." };
-  if (file.size > 8 * 1024 * 1024) return { error: "Pièce jointe trop lourde (8 Mo max)." };
+  if (!ext) return { error: t("La pièce jointe doit être une image (JPG, PNG, WebP) ou un PDF.", "The attachment must be an image (JPG, PNG, WebP) or a PDF.") };
+  if (file.size > 8 * 1024 * 1024) return { error: t("Pièce jointe trop lourde (8 Mo max).", "Attachment too big (8 MB max).") };
   return { file: await saveProof(file.stream(), ext) };
 }
 
@@ -42,7 +44,15 @@ async function limited(scope: string, limit: number) {
 
 /** Nouvelle demande depuis /support (avec ou sans compte). */
 export async function submitSupportTicket(form: FormData): Promise<{ ok: true; reference: string; token: string } | { error: string }> {
-  if (await limited("support", 6)) return { error: "Tu as envoyé beaucoup de demandes : réessaie dans une heure, ou réponds à une demande existante." };
+  const lang = await getLang();
+  const t = await getT();
+  if (await limited("support", 6))
+    return {
+      error: t(
+        "Tu as envoyé beaucoup de demandes : réessaie dans une heure, ou réponds à une demande existante.",
+        "You've sent a lot of requests: try again in an hour, or reply to an existing one.",
+      ),
+    };
   const user = await getCurrentUser();
   const subject = text(form, "subject") as SupportSubject;
   const body = text(form, "body");
@@ -50,17 +60,17 @@ export async function submitSupportTicket(form: FormData): Promise<{ ok: true; r
   const email = (user?.email ?? text(form, "email")).toLowerCase();
   // Piège à robots : un champ caché que les humains laissent vide.
   if (text(form, "website")) return { ok: true, reference: "SP-OK", token: "" };
-  if (!supportSubjects.includes(subject)) return { error: "Choisis un sujet." };
-  if (!name) return { error: "Indique ton nom." };
-  if (!EMAIL.test(email)) return { error: "Indique une adresse email valide pour recevoir la réponse." };
-  if (body.length < 10) return { error: "Décris ta demande en quelques mots (10 caractères minimum)." };
-  if (body.length > MAX_BODY) return { error: "Message trop long (5 000 caractères max)." };
+  if (!supportSubjects.includes(subject)) return { error: t("Choisis un sujet.", "Pick a topic.") };
+  if (!name) return { error: t("Indique ton nom.", "Enter your name.") };
+  if (!EMAIL.test(email)) return { error: t("Indique une adresse email valide pour recevoir la réponse.", "Enter a valid email address to get the reply.") };
+  if (body.length < 10) return { error: t("Décris ta demande en quelques mots (10 caractères minimum).", "Describe your request in a few words (10 characters minimum).") };
+  if (body.length > MAX_BODY) return { error: t("Message trop long (5 000 caractères max).", "Message too long (5,000 characters max).") };
   // Plugin et commande : seulement s'ils existent (et la commande doit être à ce client).
   const productId = text(form, "productId");
   const orderId = user ? text(form, "orderId") : "";
   const [knownProduct] = productId ? await db.select({ id: product.id }).from(product).where(eq(product.id, productId)) : [];
   const [knownOrder] = orderId && user ? await db.select({ id: shopOrder.id }).from(shopOrder).where(and(eq(shopOrder.id, orderId), eq(shopOrder.userId, user.id))) : [];
-  const attachment = await readAttachment(form);
+  const attachment = await readAttachment(form, t);
   if ("error" in attachment) return attachment;
 
   const ticket = await createTicket({
@@ -73,20 +83,21 @@ export async function submitSupportTicket(form: FormData): Promise<{ ok: true; r
     body,
     attachment: attachment.file,
   });
-  after(() => sendTicketCreated({ ...ticket, name, email, subject }, body));
+  after(() => sendTicketCreated({ ...ticket, name, email, subject }, body, lang));
   return { ok: true, ...ticket };
 }
 
 /** Le client répond (connecté, ou avec le lien secret de l'email). */
 export async function replyToSupportTicket(form: FormData): Promise<{ ok: true } | { error: string }> {
-  if (await limited("support-reply", 30)) return { error: "Trop de messages d'un coup : réessaie un peu plus tard." };
+  const t = await getT();
+  if (await limited("support-reply", 30)) return { error: t("Trop de messages d'un coup : réessaie un peu plus tard.", "Too many messages at once: try again a bit later.") };
   const user = await getCurrentUser();
   const found = await getTicketFor(text(form, "reference"), { userId: user?.id, token: text(form, "token") || null });
-  if (!found) return { error: "Cette demande est introuvable." };
+  if (!found) return { error: t("Cette demande est introuvable.", "This request can't be found.") };
   const body = text(form, "body");
-  if (body.length < 2) return { error: "Écris ton message." };
-  if (body.length > MAX_BODY) return { error: "Message trop long (5 000 caractères max)." };
-  const attachment = await readAttachment(form);
+  if (body.length < 2) return { error: t("Écris ton message.", "Write your message.") };
+  if (body.length > MAX_BODY) return { error: t("Message trop long (5 000 caractères max).", "Message too long (5,000 characters max).") };
+  const attachment = await readAttachment(form, t);
   if ("error" in attachment) return attachment;
   await addSupportMessage(found.ticket.id, "client", body, attachment.file);
   after(() => sendClientReply(found.ticket, body));
@@ -106,7 +117,10 @@ export async function replyAsAdmin(form: FormData): Promise<{ ok: true } | { err
   if ("error" in attachment) return attachment;
   const close = text(form, "close") === "1";
   await addSupportMessage(ticket.id, "admin", body, attachment.file, close);
-  after(() => sendAdminReply(ticket, body, close));
+  // Email au client dans la langue gardée sur son compte (français pour un visiteur sans compte).
+  const [owner] = ticket.userId ? await db.select({ lang: userTable.lang }).from(userTable).where(eq(userTable.id, ticket.userId)) : [];
+  const lang: Lang = isLang(owner?.lang) ? owner.lang : "fr";
+  after(() => sendAdminReply(ticket, body, close, lang));
   refresh();
   return { ok: true };
 }

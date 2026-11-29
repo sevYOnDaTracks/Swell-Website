@@ -7,8 +7,10 @@ import { AudioLines, CircleHelp, Crown, Headset, Disc3, Gauge, LifeBuoy, LogIn, 
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartLink } from "@/components/cart/CartLink";
 import { SearchButton } from "./SearchDialog";
+import { useLang, useT } from "@/components/i18n/Prefs";
 import { authClient } from "@/lib/auth-client";
-import { navLinksBySite } from "@/lib/content";
+import { navLinksBySite, type NavLink as SiteNavLink } from "@/lib/content";
+import type { Lang } from "@/lib/i18n";
 import type { Site } from "@/lib/sites";
 import { Logo } from "./Logo";
 
@@ -54,6 +56,12 @@ function IconLink({
 
 type NavLink = { label: string; short?: string; href: string };
 
+/** Liens du menu dans la langue du visiteur (ceux sans version anglaise restent en français). */
+function localizedNavLinks(links: SiteNavLink[], lang: Lang): NavLink[] {
+  if (lang !== "en") return links;
+  return links.map((l) => ({ href: l.href, label: l.labelEn ?? l.label, short: l.labelEn ? l.shortEn : l.short }));
+}
+
 /** Le lien de la page en cours (ou d'une sous-page, le plus précis l'emporte) ; les ancres ne s'allument pas. */
 function activeHref(links: NavLink[], pathname: string) {
   return links
@@ -82,14 +90,15 @@ function ActiveTextLinks({ links }: { links: NavLink[] }) {
 }
 
 export function Navbar({ site = "shop" }: { site?: Site }) {
-  const navLinks = navLinksBySite[site];
+  const t = useT();
+  const navLinks = localizedNavLinks(navLinksBySite[site], useLang());
   const [open, setOpen] = useState(false);
   const { data: session, isPending } = authClient.useSession();
   const role = (session?.user as { role?: string } | undefined)?.role;
   const account = session
     ? role === "admin"
       ? { href: "/admin", label: "Admin", Icon: Gauge }
-      : { href: "/compte", label: "Mon espace", Icon: UserRound }
+      : { href: "/compte", label: t("Mon espace", "My account"), Icon: UserRound }
     : null;
 
   return (
@@ -121,12 +130,12 @@ export function Navbar({ site = "shop" }: { site?: Site }) {
             <IconLink href={account.href} label={account.label} Icon={account.Icon} primary />
           ) : (
             <>
-              <IconLink href="/connexion" label="Connexion" Icon={LogIn} />
+              <IconLink href="/connexion" label={t("Connexion", "Sign in")} Icon={LogIn} />
               <Link
                 href="/inscription"
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
               >
-                Créer un compte
+                {t("Créer un compte", "Create account")}
               </Link>
             </>
           )}
@@ -140,7 +149,7 @@ export function Navbar({ site = "shop" }: { site?: Site }) {
             type="button"
             onClick={() => setOpen((v) => !v)}
             className="rounded-md p-2 text-muted hover:text-foreground md:hidden"
-            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-label={open ? t("Fermer le menu", "Close menu") : t("Ouvrir le menu", "Open menu")}
             aria-expanded={open}
           >
             {open ? <X size={22} /> : <Menu size={22} />}
@@ -183,10 +192,10 @@ export function Navbar({ site = "shop" }: { site?: Site }) {
                   className="flex items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm"
                 >
                   <LogIn size={16} />
-                  Connexion
+                  {t("Connexion", "Sign in")}
                 </Link>
                 <Link href="/inscription" className="rounded-lg bg-primary px-4 py-3 text-center text-sm font-medium text-black">
-                  Créer un compte
+                  {t("Créer un compte", "Create account")}
                 </Link>
               </>
             )}

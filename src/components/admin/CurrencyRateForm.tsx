@@ -6,7 +6,7 @@ import { DEFAULT_RATES, formatMinor, priceIn } from "@/lib/money";
 
 /**
  * Taux de la livre pour les visiteurs du Royaume-Uni. Les prix en £ sont arrondis en ,99
- * (29 € → 24,99 £ à 0,85). Les commandes déjà passées gardent leur montant.
+ * (29 € → 24,99 £ à 0,85, au ,99 le plus proche). Les commandes déjà passées gardent leur montant.
  */
 export function CurrencyRateForm({ gbpPerEur }: { gbpPerEur: number }) {
   const [value, setValue] = useState(String(gbpPerEur).replace(".", ","));

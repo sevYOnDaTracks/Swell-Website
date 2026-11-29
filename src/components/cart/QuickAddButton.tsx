@@ -2,10 +2,12 @@
 
 import { Check, ShoppingCartPlus } from "lucide-react";
 import { openCart, useCart } from "@/lib/cart";
+import { useT } from "@/components/i18n/Prefs";
 
 /** Ajout au panier depuis une carte ou une liste, sans ouvrir la fiche : le panneau du panier s'ouvre. */
 export function QuickAddButton({ productId, name, variant = "overlay" }: { productId: string; name: string; variant?: "overlay" | "inline" }) {
   const cart = useCart();
+  const t = useT();
   const inCart = cart.has(productId);
 
   return (
@@ -18,8 +20,8 @@ export function QuickAddButton({ productId, name, variant = "overlay" }: { produ
         if (!inCart) cart.add(productId);
         openCart();
       }}
-      aria-label={inCart ? `${name} est dans ton panier : voir le panier` : `Ajouter ${name} au panier`}
-      title={inCart ? "Dans ton panier" : "Ajouter au panier"}
+      aria-label={inCart ? t(`${name} est dans ton panier : voir le panier`, `${name} is in your cart: view cart`) : t(`Ajouter ${name} au panier`, `Add ${name} to cart`)}
+      title={inCart ? t("Dans ton panier", "In your cart") : t("Ajouter au panier", "Add to cart")}
       className={
         variant === "overlay"
           ? `flex h-10 w-10 items-center justify-center rounded-full shadow-lg backdrop-blur transition-colors ${

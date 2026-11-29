@@ -6,10 +6,12 @@ import { Download, Loader2 } from "lucide-react";
 import { claimFreeProduct } from "@/app/actions/orders";
 import { askEmailVerification } from "@/components/auth/EmailVerificationPrompt";
 import { detectOs, type Installers } from "@/components/shop/DownloadChoice";
+import { useT } from "@/components/i18n/Prefs";
 
 /** Téléchargement d'un produit gratuit : sans compte, on passe d'abord par l'inscription. */
 export function FreeDownloadButton({ productId, path, installers }: { productId: string; path: string; installers?: Installers }) {
   const router = useRouter();
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -22,7 +24,7 @@ export function FreeDownloadButton({ productId, path, installers }: { productId:
         return;
       }
       if ("needsVerification" in result) {
-        setError("Confirme d'abord ton adresse email pour télécharger.");
+        setError(t("Confirme d'abord ton adresse email pour télécharger.", "Confirm your email address first to download."));
         askEmailVerification();
         return;
       }
@@ -50,7 +52,7 @@ export function FreeDownloadButton({ productId, path, installers }: { productId:
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
       >
         {pending ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-        Télécharger gratuitement
+        {t("Télécharger gratuitement", "Download for free")}
       </button>
       {error && (
         <p role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
