@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
-import { getPublicHomeSettings } from "@/lib/home";
+import { getLocalizedHomeSettings } from "@/lib/home";
 import { getPublishedProducts } from "@/lib/shop";
 import { mediaUrl } from "@/lib/shop-format";
 
@@ -25,7 +25,7 @@ function emphasize(text: string): ReactNode[] {
  * Fond : l'image envoyée, sinon une mosaïque discrète des visuels des plugins en noir et blanc.
  */
 export async function CampaignHero() {
-  const { campaign: c } = await getPublicHomeSettings();
+  const { campaign: c } = await getLocalizedHomeSettings();
   if (!c.enabled) return null;
   const covers = c.imageFile
     ? []

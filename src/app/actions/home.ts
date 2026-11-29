@@ -2,7 +2,9 @@
 
 import { refresh, updateTag } from "next/cache";
 import { saveHomeSettings, HOME_TAG } from "@/lib/home";
-import type { HomeSettings } from "@/lib/home-format";
+import type { BarEn, CampaignEn, HomeSettings, SlideEn } from "@/lib/home-format";
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 import { requireAdmin } from "@/lib/session";
 import { saveUpload, UploadError } from "@/lib/storage";
 
@@ -29,8 +31,9 @@ export type HomeInput = {
     fineprint: string;
     imageFile: string | null;
     endsAt: string;
+    en?: CampaignEn;
   };
-  bar: { enabled: boolean; text: string; linkLabel: string; href: string; endsAt: string };
+  bar: { enabled: boolean; text: string; linkLabel: string; href: string; endsAt: string; en?: BarEn };
   slides: {
     id: string;
     enabled: boolean;
@@ -42,6 +45,7 @@ export type HomeInput = {
     productId: string | null;
     imageFile: string | null;
     endsAt: string;
+    en?: SlideEn;
   }[];
   newProductIds: string[];
 };
@@ -81,6 +85,7 @@ export async function saveHome(input: HomeInput): Promise<{ ok: true } | { error
       productId: s.productId || null,
       imageFile: s.imageFile || null,
       endsAt: end,
+      en: { badge: str(s.en?.badge, 30), title: str(s.en?.title, 80), text: str(s.en?.text, 220), ctaLabel: str(s.en?.ctaLabel, 30) },
     });
   }
 
@@ -98,8 +103,25 @@ export async function saveHome(input: HomeInput): Promise<{ ok: true } | { error
       fineprint: c.fineprint.trim().slice(0, 240),
       imageFile: c.imageFile || null,
       endsAt: campaignEnd,
+      en: {
+        title: str(c.en?.title, 40),
+        subtitle: str(c.en?.subtitle, 40),
+        lead: str(c.en?.lead, 60),
+        price: str(c.en?.price, 14),
+        priceNote: str(c.en?.priceNote, 20),
+        offers: (Array.isArray(c.en?.offers) ? c.en.offers : []).map((o) => str(o, 40)).slice(0, 3),
+        ctaLabel: str(c.en?.ctaLabel, 30),
+        fineprint: str(c.en?.fineprint, 240),
+      },
     },
-    bar: { enabled: bar.enabled, text: bar.text.trim().slice(0, 120), linkLabel: bar.linkLabel.trim().slice(0, 30), href: bar.href.trim(), endsAt: barEnd },
+    bar: {
+      enabled: bar.enabled,
+      text: bar.text.trim().slice(0, 120),
+      linkLabel: bar.linkLabel.trim().slice(0, 30),
+      href: bar.href.trim(),
+      endsAt: barEnd,
+      en: { text: str(bar.en?.text, 120), linkLabel: str(bar.en?.linkLabel, 30) },
+    },
     slides,
     newProductIds: [...new Set(input.newProductIds.filter((id) => typeof id === "string"))].slice(0, 8),
   });
