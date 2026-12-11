@@ -101,13 +101,15 @@ export function PaymentInstructions({ order, paypalEmail, transfer, mobile, wero
             <dd className="inline font-mono font-semibold">{order.reference}</dd>
           </div>
         </dl>
-        <p className="mt-2 text-xs text-muted">
-          {paid.currency === "GBP"
-            ? t(
-                "Envoie le montant en livres sterling (GBP). Choisis le paiement de biens ou services s'il t'est proposé.",
-                "Send the amount in pounds (GBP). Choose goods or services if PayPal asks.",
-              )
-            : t("Choisis le paiement de biens ou services s'il t'est proposé.", "Choose goods or services if PayPal asks.")}
+        {paid.currency === "GBP" && (
+          <p className="mt-2 text-xs text-muted">{t("Envoie le montant en livres sterling (GBP).", "Send the amount in pounds (GBP).")}</p>
+        )}
+        <p role="note" className="mt-3 rounded-lg border border-amber-300/60 bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
+          <span className="font-semibold text-amber-300">{t("Important : ", "Important: ")}</span>
+          {t(
+            "dans PayPal, choisis « Envoyer de l'argent à des amis et proches » (paiement entre amis), pas « Biens et services ». Un paiement en Biens et services ne peut pas valider ta commande.",
+            'in PayPal, choose "Sending to a friend" (Friends and Family), not "Goods and services". A Goods and services payment cannot confirm your order.',
+          )}
         </p>
         <a
           href="https://www.paypal.com/myaccount/transfer/homepage/pay"

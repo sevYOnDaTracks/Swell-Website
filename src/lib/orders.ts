@@ -84,8 +84,8 @@ export function paymentInstructionText(method: string, amount: PayableAmount, re
   if (method === "paypal" && paypalEmail) {
     const pounds = paid.currency === "GBP" ? t(" (en livres sterling, GBP)", " (in pounds, GBP)") : "";
     return t(
-      `Envoie ${total}${pounds} sur PayPal à ${paypalEmail}, en paiement de biens ou services, avec la référence ${reference} dans le message.`,
-      `Send ${total}${pounds} on PayPal to ${paypalEmail}, as a payment for goods or services, with the reference ${reference} in the message.`,
+      `Envoie ${total}${pounds} sur PayPal à ${paypalEmail}, avec la référence ${reference} dans le message. Important : choisis « Envoyer de l'argent à des amis et proches » (paiement entre amis), pas « Biens et services ». Un paiement en Biens et services ne peut pas valider ta commande.`,
+      `Send ${total}${pounds} on PayPal to ${paypalEmail}, with the reference ${reference} in the message. Important: choose "Sending to a friend" (Friends and Family), not "Goods and services". A Goods and services payment cannot confirm your order.`,
     );
   }
   if (transfer) {
