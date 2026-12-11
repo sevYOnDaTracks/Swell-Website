@@ -43,7 +43,9 @@ export default function CgvPage() {
         </p>
         <p>
           Les produits numériques se règlent par PayPal ou par virement bancaire, selon les moyens proposés lors de la
-          commande, avec la référence indiquée. Ils sont mis à disposition dans l&apos;espace client après réception du paiement. Les modalités
+          commande, avec la référence indiquée. Ils sont mis à disposition dans l&apos;espace client après réception du paiement. Un
+          paiement PayPal doit être envoyé en « Envoyer de l&apos;argent à des amis et proches » (paiement entre amis), et non en
+          « Biens et services » : un paiement en Biens et services ne peut pas valider la commande. Les modalités
           de paiement des sessions sont précisées lors de la confirmation.
         </p>
       </Section>

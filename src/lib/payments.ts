@@ -29,7 +29,7 @@ const METHOD_LABELS_EN: Record<string, string> = {
 export const methodLabel = (method: string, lang: "fr" | "en") => (lang === "en" ? METHOD_LABELS_EN : METHOD_LABELS)[method] ?? method;
 
 const METHOD_HINTS: Record<PayMethod, { fr: string; en: string }> = {
-  paypal: { fr: "Compte PayPal ou carte", en: "PayPal account or card" },
+  paypal: { fr: "Entre amis, pas Biens et services", en: "Friends and Family, not Goods and services" },
   wero: { fr: "Depuis l'app de ta banque", en: "From your banking app" },
   transfer: { fr: "Virement bancaire (IBAN)", en: "Bank transfer (IBAN)" },
   wave: { fr: "Mobile money · Côte d'Ivoire", en: "Mobile money · Ivory Coast" },

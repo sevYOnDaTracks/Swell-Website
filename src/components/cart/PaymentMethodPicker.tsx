@@ -91,6 +91,15 @@ export function PaymentMethodPicker({
           );
         })}
       </div>
+      {value === "paypal" && methods.includes("paypal") && (
+        <p role="note" className="mt-2 rounded-lg border border-amber-300/60 bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
+          <span className="font-semibold text-amber-300">{t("Important : ", "Important: ")}</span>
+          {t(
+            "dans PayPal, choisis « Envoyer de l'argent à des amis et proches » (paiement entre amis), pas « Biens et services ». Un paiement en Biens et services ne peut pas valider ta commande.",
+            'in PayPal, choose "Sending to a friend" (Friends and Family), not "Goods and services". A Goods and services payment cannot confirm your order.',
+          )}
+        </p>
+      )}
     </fieldset>
   );
 }
