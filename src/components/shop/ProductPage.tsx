@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Crown, Gauge, Monitor } from "lucide-react";
+import { ArrowLeft, BookOpen, Crown, Gauge, Monitor } from "lucide-react";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { FreeDownloadButton } from "@/components/shop/FreeDownloadButton";
 import { Navbar } from "@/components/landing/Navbar";
@@ -248,6 +248,16 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
           </div>
         </div>
       </article>
+      {product.manualFile && (
+        <a
+          href={`/api/products/${product.id}/manual`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-10 inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-white/5"
+        >
+          <BookOpen size={16} /> {t("Mode d'emploi (PDF)", "User manual (PDF)")}
+        </a>
+      )}
       {product.description && (
         <section className="mt-16 border-t border-white/10 pt-10">
           <h2 className="text-2xl font-bold tracking-tight">{t("Description", "Description")}</h2>

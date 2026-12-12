@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DesktopAppBanner } from "@/components/desktop/DesktopAppBanner";
 import { Suspense } from "react";
 import { inArray } from "drizzle-orm";
 import { AudioLines, ChevronRight, Crown, Download, FlaskConical, KeyRound, Music, Piano } from "lucide-react";
@@ -125,6 +126,7 @@ async function MyPluginsContent() {
       }
     >
       <div className="space-y-4">
+        {!mix && <DesktopAppBanner lang={lang} />}
         {pendingOrders.length > 0 && (
           <Card title={t("En attente de paiement", "Awaiting payment")} action={<span className="text-xs text-muted">{pendingOrders.length}</span>}>
             {pendingOrders.map((o) => (

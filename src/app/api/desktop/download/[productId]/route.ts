@@ -1,14 +1,15 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { product } from "@/db/schema";
-import { desktopUser } from "@/lib/desktop";
+import { DESKTOP_TYPES, desktopUser } from "@/lib/desktop";
 import { hasActiveTrial } from "@/lib/licenses";
 import { hasPurchased } from "@/lib/orders";
 import { openPrivateFile } from "@/lib/private-storage";
 import { hasConfirmedEmail } from "@/lib/session";
 import { hasProductAccess } from "@/lib/subscriptions";
 
-// Installateur d'un plugin pour Swell Audio Desktop (?os=mac|win), mêmes droits que /api/downloads.
+// Fichier d'un produit pour Swell Audio Desktop, mêmes droits que /api/downloads :
+// l'installateur d'un plugin (?os=mac|win), ou l'archive d'un son (drum kit, sample pack, preset).
 export async function GET(request: Request, ctx: RouteContext<"/api/desktop/download/[productId]">) {
   const user = await desktopUser(request);
   if (!user) return Response.json({ error: "unauthorized", message: "Reconnecte-toi dans l'app." }, { status: 401 });
@@ -18,20 +19,29 @@ export async function GET(request: Request, ctx: RouteContext<"/api/desktop/down
 
   const { productId } = await ctx.params;
   const [row] = await db.select().from(product).where(eq(product.id, productId));
-  if (!row || row.type !== "vst") return Response.json({ error: "not_found", message: "Plugin introuvable." }, { status: 404 });
+  if (!row || !DESKTOP_TYPES.has(row.type)) return Response.json({ error: "not_found", message: "Produit introuvable." }, { status: 404 });
+  const isPlugin = row.type === "vst";
 
   const allowed =
     user.role === "admin" ||
     (await hasPurchased(user.id, productId)) ||
-    (await hasActiveTrial(user.id, productId)) ||
-    (row.published && (await hasProductAccess(user.id, row.id)));
-  if (!allowed) return Response.json({ error: "forbidden", message: "Ce plugin n'est pas dans ta bibliothèque." }, { status: 403 });
+    (isPlugin && (await hasActiveTrial(user.id, productId))) ||
+    (isPlugin && row.published && (await hasProductAccess(user.id, row.id)));
+  if (!allowed) return Response.json({ error: "forbidden", message: "Ce produit n'est pas dans ta bibliothèque." }, { status: 403 });
 
   const os = new URL(request.url).searchParams.get("os");
-  const choice =
-    os === "mac" ? { file: row.installerMacFile, name: row.installerMacName } : os === "win" ? { file: row.installerWinFile, name: row.installerWinName } : null;
+  const choice = !isPlugin
+    ? { file: row.downloadFile, name: row.downloadName }
+    : os === "mac"
+      ? { file: row.installerMacFile, name: row.installerMacName }
+      : os === "win"
+        ? { file: row.installerWinFile, name: row.installerWinName }
+        : null;
   const file = choice?.file ? await openPrivateFile(choice.file) : null;
-  if (!file) return Response.json({ error: "no_installer", message: "Pas d'installateur pour ce système." }, { status: 404 });
+  if (!file) {
+    const message = isPlugin ? "Pas d'installateur pour ce système." : "Fichier indisponible pour l'instant.";
+    return Response.json({ error: "no_installer", message }, { status: 404 });
+  }
 
   return new Response(file.stream, {
     headers: {

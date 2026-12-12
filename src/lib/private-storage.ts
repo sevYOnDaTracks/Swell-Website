@@ -16,7 +16,8 @@ export const DOWNLOAD_EXTENSIONS = ["zip", "rar", "7z", "dmg", "pkg", "exe", "ms
 // Fichiers rendus au client après une séance : audio et archives (stems).
 export const SESSION_EXTENSIONS = ["wav", "mp3", "aif", "aiff", "flac", "m4a", "zip", "rar", "7z"] as const;
 
-const FILE_NAME = /^[a-f0-9-]{36}\.(zip|rar|7z|dmg|pkg|exe|msi|wav|mp3|aif|aiff|flac|m4a)$/;
+const FILE_NAME = /^[a-f0-9-]{36}\.(zip|rar|7z|dmg|pkg|exe|msi|wav|mp3|aif|aiff|flac|m4a|pdf)$/;
+export const MANUAL_MAX_BYTES = 100 * 1024 * 1024; // 100 Mo
 
 export function extensionOf(originalName: string, allowed: readonly string[] = DOWNLOAD_EXTENSIONS) {
   const ext = originalName.split(".").pop()?.toLowerCase() ?? "";
@@ -26,6 +27,13 @@ export function extensionOf(originalName: string, allowed: readonly string[] = D
 export async function savePrivateStream(body: ReadableStream<Uint8Array>, ext: string) {
   const name = `${crypto.randomUUID()}.${ext}`;
   const size = await writeStream(body, path.join(PRIVATE_DIR, name), MAX_DOWNLOAD_BYTES, "2 Go");
+  return { name, size };
+}
+
+/** Mode d'emploi d'un produit (PDF, 100 Mo max). */
+export async function saveManualStream(body: ReadableStream<Uint8Array>) {
+  const name = `${crypto.randomUUID()}.pdf`;
+  const size = await writeStream(body, path.join(PRIVATE_DIR, name), MANUAL_MAX_BYTES, "100 Mo");
   return { name, size };
 }
 

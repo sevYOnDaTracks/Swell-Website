@@ -11,6 +11,7 @@ export const navLinksBySite: Record<Site, NavLink[]> = {
   shop: [
     { label: "Plugins & sons", short: "Plugins", labelEn: "Plugins & sounds", shortEn: "Plugins", href: "/boutique" },
     { label: "Abonnements", labelEn: "Subscriptions", href: "/abonnement" },
+    { label: "L'app Swell", short: "App", labelEn: "Swell app", shortEn: "App", href: "/app" },
     { label: "Installer un plugin", short: "Installation", labelEn: "Install a plugin", shortEn: "Install", href: "/boutique/aide" },
     { label: "Support", labelEn: "Support", href: "/support" },
     { label: "FAQ", labelEn: "FAQ", href: "/#faq" },

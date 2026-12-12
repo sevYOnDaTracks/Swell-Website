@@ -1,5 +1,6 @@
 import { SHOP_URL } from "@/lib/sites";
 import Link from "next/link";
+import { DesktopAppBanner } from "@/components/desktop/DesktopAppBanner";
 import type { ComponentType, ReactNode } from "react";
 import { Apple, Download, KeyRound, Laptop, MonitorCheck, Plus, RefreshCw } from "lucide-react";
 import { Footer } from "@/components/landing/Footer";
@@ -163,6 +164,9 @@ export default async function PluginHelpPage() {
                 "It's the same for every Swell plugin: one installer to run, one key to paste. You only need the internet once, to activate.",
               )}
             </p>
+            <div className="mt-6">
+              <DesktopAppBanner lang={lang} />
+            </div>
             <nav className="mt-8 flex flex-wrap gap-2" aria-label={L("Étapes", "Steps")}>
               {steps.map(({ id, label, Icon }, i) => (
                 <a
