@@ -4,8 +4,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { desktopToken, product, user } from "@/db/schema";
 import { getMyLicenses } from "./licenses";
-import { getPurchases } from "./orders";
-import { isOnSale, mediaUrl, productPath } from "./shop-format";
+import { getMassSale } from "./mass-sale";
+import { formatOrderAmount } from "./money";
+import { getMobileMoney, getPaymentOptions, getPaypalEmail, getPendingOrders, getPurchases, getTransferDetails, getWero } from "./orders";
+import { isMobileMethod, methodHint, methodLabel, type PayMethod } from "./payments";
+import { formatPrice, mediaUrl, productPath, withSalePrice } from "./shop-format";
 import { SHOP_URL } from "./sites";
 import { formulaIncludes } from "./subscription-plans";
 import { getSubscription, hasAccess } from "./subscriptions";
@@ -71,7 +74,10 @@ export type DesktopAccess = "owned" | "subscription" | "trial" | null;
  */
 export async function getDesktopLibrary(account: { id: string; role: string } | null) {
   const now = Date.now();
-  const plugins = await db.select().from(product).where(and(eq(product.type, "vst"), eq(product.published, true)));
+  const [plugins, mass] = await Promise.all([
+    db.select().from(product).where(and(eq(product.type, "vst"), eq(product.published, true))),
+    getMassSale(),
+  ]);
 
   const owned = new Set<string>();
   const licenseKeys = new Map<string, string>();
@@ -107,6 +113,8 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
               ? "trial"
               : null;
       const parsed = fromInstaller([p.installerMacName, p.installerWinName]);
+      // Prix affiché sur le site (prix barré du produit ou promo générale), celui que la commande retiendra.
+      const priced = withSalePrice(p, now, mass);
       return {
         id: p.id,
         slug: p.slug,
@@ -121,7 +129,9 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
         platforms: p.platforms,
         formats: p.formats,
         priceCents: p.priceCents,
-        salePriceCents: isOnSale(p, now) ? p.salePriceCents : null,
+        salePriceCents: priced.compareAtCents ? priced.priceCents : null,
+        // Commandable depuis l'app : le fichier livré existe (même règle que le panier).
+        buyable: !!p.downloadFile,
         trialDays: p.trialDays,
         installers: {
           mac: p.installerMacFile ? { size: p.installerMacSize, name: p.installerMacName } : null,
@@ -132,4 +142,46 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
         licenseKey: access ? (licenseKeys.get(p.id) ?? null) : null,
       };
     });
+}
+
+// --- Achat depuis l'app ------------------------------------------------------
+
+/** Moyens de paiement ouverts et commandes en attente du client, avec ce qu'il faut pour payer. */
+export async function getDesktopCheckout(userId: string) {
+  const options = getPaymentOptions();
+  const methods = (Object.keys(options) as PayMethod[])
+    .filter((m) => options[m])
+    .map((id) => ({ id, label: methodLabel(id, "fr"), hint: methodHint(id, "fr") }));
+
+  const paypal = getPaypalEmail();
+  const wero = getWero();
+  const transfer = getTransferDetails();
+  const mobile = getMobileMoney();
+  const orders = (await getPendingOrders(userId)).map((o) => {
+    // Qui payer : mêmes coordonnées que les instructions du site (PaymentInstructions).
+    const payTo =
+      o.method === "paypal" && paypal
+        ? { label: "Adresse PayPal", value: paypal, name: null, link: "https://www.paypal.com/myaccount/transfer/homepage/pay" }
+        : o.method === "wero" && wero
+          ? { label: "Wero", value: wero.id, name: wero.name, link: null }
+          : o.method === "transfer" && transfer
+            ? { label: "IBAN", value: transfer.iban, name: transfer.holder, link: null }
+            : isMobileMethod(o.method) && mobile[o.method]
+              ? { label: methodLabel(o.method, "fr"), value: mobile[o.method]!, name: mobile.name, link: null }
+              : null;
+    return {
+      id: o.id,
+      reference: o.reference,
+      method: o.method,
+      methodLabel: methodLabel(o.method, "fr"),
+      amount: formatOrderAmount(o, "fr"),
+      euroAmount: o.currency === "XOF" ? formatPrice(o.totalCents) : null,
+      items: o.items.map((i) => ({ productId: i.productId, name: i.name })),
+      createdAt: o.createdAt.toISOString(),
+      needsProof: isMobileMethod(o.method),
+      proofSentAt: o.proofSentAt?.toISOString() ?? null,
+      payTo,
+    };
+  });
+  return { methods, orders };
 }
