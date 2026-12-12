@@ -1,8 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Apple, Download, MonitorDown } from "lucide-react";
+import { Download } from "lucide-react";
 import { useT } from "@/components/i18n/Prefs";
+import { AppleLogo, WindowsLogo } from "./OsLogos";
 
 type Links = { macArm: string; macIntel: string; windows: string };
 type Os = "mac" | "windows" | null;
@@ -25,16 +26,16 @@ export function DownloadButtons({ links, version }: { links: Links; version: str
   const mac = (
     <div key="mac" className="flex flex-col gap-2 sm:flex-row">
       <a href={links.macArm} className={os === "windows" ? ghost : primary} download>
-        <Apple size={18} /> {t("Mac Apple Silicon (M1 à M4)", "Mac Apple Silicon (M1 to M4)")}
+        <AppleLogo size={17} className="-mt-0.5" /> {t("Mac Apple Silicon (M1 à M4)", "Mac Apple Silicon (M1 to M4)")}
       </a>
       <a href={links.macIntel} className={ghost} download>
-        <Apple size={18} /> Mac Intel (x86)
+        <AppleLogo size={17} className="-mt-0.5" /> Mac Intel (x86)
       </a>
     </div>
   );
   const windows = (
     <a key="win" href={links.windows} className={os === "windows" ? primary : ghost} download>
-      <MonitorDown size={18} /> Windows 10 / 11 (x64)
+      <WindowsLogo size={15} /> Windows 10 / 11 (x64)
     </a>
   );
 
