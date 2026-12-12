@@ -17,6 +17,7 @@ import {
   productTypeLabels,
 } from "@/lib/shop-format";
 import { DeliverableUpload } from "./DeliverableUpload";
+import { ManualUpload } from "./ManualUpload";
 import { ProductVideoField } from "./ProductVideoField";
 import { TRIAL_DAY_CHOICES } from "@/lib/trial";
 
@@ -45,6 +46,8 @@ export type ProductFormValues = {
   downloadFile: string | null;
   downloadName: string | null;
   downloadSize: number | null;
+  manualFile?: string | null;
+  manualName?: string | null;
   extraUrl: string | null;
   extraLabel: string | null;
   published: boolean;
@@ -389,10 +392,13 @@ export function ProductForm({ product }: { product?: ProductFormValues }) {
         </div>
 
         {product ? (
-          <DeliverableUpload
-            productId={product.id}
-            current={product.downloadFile ? { name: product.downloadName ?? "fichier", size: product.downloadSize ?? 0 } : null}
-          />
+          <>
+            <DeliverableUpload
+              productId={product.id}
+              current={product.downloadFile ? { name: product.downloadName ?? "fichier", size: product.downloadSize ?? 0 } : null}
+            />
+            <ManualUpload productId={product.id} current={product.manualFile ? (product.manualName ?? "mode-d-emploi.pdf") : null} />
+          </>
         ) : (
           <div className="rounded-2xl border border-dashed border-white/10 p-5 text-sm text-muted">
             <p className="font-medium text-foreground">Fichier à livrer</p>

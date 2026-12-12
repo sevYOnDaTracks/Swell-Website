@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { desktopToken, product, user } from "@/db/schema";
 import { getMyLicenses } from "./licenses";
@@ -20,6 +20,10 @@ const TOKEN_PREFIX = "swd_";
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 /** Crée un jeton pour cet ordinateur. Le jeton en clair n'est donné qu'une fois, à l'app. */
+/** Types de produits que l'app gère : les plugins, et les sons qu'elle télécharge dans le dossier choisi. */
+export const DESKTOP_TYPE_LIST = ["vst", "drumkit", "samplepack", "preset"] as const;
+export const DESKTOP_TYPES: ReadonlySet<string> = new Set(DESKTOP_TYPE_LIST);
+
 export async function createDesktopToken(userId: string, deviceName: string) {
   const token = TOKEN_PREFIX + randomBytes(32).toString("base64url");
   await db.insert(desktopToken).values({
@@ -75,7 +79,8 @@ export type DesktopAccess = "owned" | "subscription" | "trial" | null;
 export async function getDesktopLibrary(account: { id: string; role: string } | null) {
   const now = Date.now();
   const [plugins, mass] = await Promise.all([
-    db.select().from(product).where(and(eq(product.type, "vst"), eq(product.published, true))),
+    // Plugins, et les sons livrés en fichier (drum kits, sample packs, presets) : rangés à part par la route.
+    db.select().from(product).where(and(inArray(product.type, [...DESKTOP_TYPE_LIST]), eq(product.published, true))),
     getMassSale(),
   ]);
 
@@ -94,7 +99,7 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
     for (const f of sub.formulas) {
       if (!f.formula || !hasAccess(f.state)) continue;
       for (const p of plugins) {
-        if (!formulaIncludes(f.formula, p.id)) continue;
+        if (p.type !== "vst" || !formulaIncludes(f.formula, p.id)) continue;
         const prev = subscription.get(p.id);
         if (!prev || prev < f.accessEndsAt) subscription.set(p.id, f.accessEndsAt);
       }
@@ -118,8 +123,15 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
       return {
         id: p.id,
         slug: p.slug,
+        type: p.type,
         name: p.name,
         shortDescription: p.shortDescription,
+        // Fiche produit de l'app : texte long, visuels, vidéo, mode d'emploi.
+        description: p.description,
+        galleryUrls: p.galleryFiles.map((f) => SHOP_URL + mediaUrl(f)),
+        videoUrl: p.videoUrl ?? (p.videoFile ? SHOP_URL + mediaUrl(p.videoFile) : null),
+        manualUrl: p.manualFile ? `${SHOP_URL}/api/products/${p.id}/manual` : null,
+        downloadSize: p.downloadSize,
         shortDescriptionEn: p.shortDescriptionEn,
         coverUrl: p.coverFile ? SHOP_URL + mediaUrl(p.coverFile) : null,
         productUrl: SHOP_URL + productPath(p),
@@ -184,4 +196,49 @@ export async function getDesktopCheckout(userId: string) {
     };
   });
   return { methods, orders };
+}
+
+// --- Licences et abonnement ------------------------------------------------------
+
+/**
+ * Les clés du client (achat, abonnement, essai) avec leurs ordinateurs, et ses formules d'abonnement :
+ * ce que montre « Mes plugins » sur le site, pour la page Licences de l'app.
+ */
+export async function getDesktopLicenses(userId: string) {
+  const [licenses, sub, covers] = await Promise.all([
+    getMyLicenses(userId),
+    getSubscription(userId),
+    db.select({ id: product.id, coverFile: product.coverFile }).from(product),
+  ]);
+  const coverOf = new Map(covers.map((c) => [c.id, c.coverFile]));
+  const now = Date.now();
+  return {
+    licenses: licenses.map((l) => {
+      const cover = l.productId ? coverOf.get(l.productId) : null;
+      return {
+        id: l.id,
+        key: l.key,
+        productId: l.productId,
+        productSlug: l.productSlug,
+        productName: l.productName,
+        coverUrl: cover ? SHOP_URL + mediaUrl(cover) : null,
+        kind: l.viaSubscription ? "subscription" : l.trialEndsAt ? "trial" : "purchase",
+        trialEndsAt: l.trialEndsAt?.toISOString() ?? null,
+        expired: !!l.trialEndsAt && !l.viaSubscription && l.trialEndsAt.getTime() <= now,
+        revoked: !!l.revokedAt,
+        maxActivations: l.maxActivations,
+        activations: l.activations.map((a) => ({
+          id: a.id,
+          machineName: a.machineName || "Ordinateur sans nom",
+          lastSeenAt: a.lastSeenAt.toISOString(),
+          createdAt: a.createdAt.toISOString(),
+        })),
+      };
+    }),
+    subscription: {
+      state: sub.state,
+      formulas: sub.formulas.map((f) => ({ name: f.name, state: f.state, endsAt: f.endsAt.toISOString(), accessEndsAt: f.accessEndsAt.toISOString() })),
+      url: `${SHOP_URL}/abonnement`,
+    },
+  };
 }

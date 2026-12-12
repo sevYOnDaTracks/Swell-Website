@@ -205,6 +205,9 @@ export const product = sqliteTable(
     // Lien externe donné aux acheteurs en plus du fichier (gros fichiers hébergés ailleurs, ex. Cloudflare R2).
     extraUrl: text("extra_url"),
     extraLabel: text("extra_label"),
+    // Mode d'emploi (PDF, stocké en privé), lisible par tous depuis la fiche et Swell Audio Desktop.
+    manualFile: text("manual_file"),
+    manualName: text("manual_name"),
     published: integer("published", { mode: "boolean" }).notNull().default(false),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     // VST : durée de la démo offerte aux comptes connectés (null ou 0 = pas de démo).
