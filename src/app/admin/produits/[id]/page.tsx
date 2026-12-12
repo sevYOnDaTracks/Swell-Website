@@ -59,6 +59,8 @@ async function EditProductContent({ params, searchParams }: PageProps<"/admin/pr
           published: row.published,
           featured: row.featured,
           trialDays: row.trialDays,
+          version: row.version,
+          bundleName: row.bundleName,
         }}
       />
     </DashboardShell>

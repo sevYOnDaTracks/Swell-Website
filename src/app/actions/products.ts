@@ -126,6 +126,8 @@ export async function saveProduct(formData: FormData): Promise<Result> {
     trialDays: hasCompatibility(type) && TRIAL_DAY_CHOICES.includes(Number(text(formData, "trialDays")) as (typeof TRIAL_DAY_CHOICES)[number])
       ? Number(text(formData, "trialDays"))
       : null,
+    version: (hasCompatibility(type) && /^[0-9A-Za-z.+-]{1,20}$/.test(text(formData, "version")) && text(formData, "version")) || null,
+    bundleName: (hasCompatibility(type) && text(formData, "bundleName").replace(/\.(vst3|component|app|exe)$/i, "").slice(0, 80)) || null,
   };
 
   let savedId = existing?.id;

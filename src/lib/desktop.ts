@@ -1,0 +1,135 @@
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { desktopToken, product, user } from "@/db/schema";
+import { getMyLicenses } from "./licenses";
+import { getPurchases } from "./orders";
+import { isOnSale, mediaUrl, productPath } from "./shop-format";
+import { SHOP_URL } from "./sites";
+import { formulaIncludes } from "./subscription-plans";
+import { getSubscription, hasAccess } from "./subscriptions";
+
+// Swell Audio Desktop : l'app se connecte une fois depuis le navigateur (/desktop/autoriser),
+// reçoit un jeton, puis l'envoie en « Authorization: Bearer » à /api/desktop/*.
+
+const TOKEN_PREFIX = "swd_";
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** Crée un jeton pour cet ordinateur. Le jeton en clair n'est donné qu'une fois, à l'app. */
+export async function createDesktopToken(userId: string, deviceName: string) {
+  const token = TOKEN_PREFIX + randomBytes(32).toString("base64url");
+  await db.insert(desktopToken).values({
+    userId,
+    tokenHash: hashToken(token),
+    deviceName: deviceName.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80),
+  });
+  return token;
+}
+
+function bearer(request: Request) {
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  return token.startsWith(TOKEN_PREFIX) && token.length < 200 ? token : null;
+}
+
+/** Client du jeton envoyé par l'app, ou null (absent, révoqué, compte banni). */
+export async function desktopUser(request: Request) {
+  const token = bearer(request);
+  if (!token) return null;
+  const [row] = await db
+    .select({ tokenId: desktopToken.id, lastUsedAt: desktopToken.lastUsedAt, user })
+    .from(desktopToken)
+    .innerJoin(user, eq(desktopToken.userId, user.id))
+    .where(and(eq(desktopToken.tokenHash, hashToken(token)), isNull(desktopToken.revokedAt)));
+  if (!row) return null;
+  const u = row.user;
+  if (u.banned && (!u.banExpires || u.banExpires.getTime() > Date.now())) return null;
+  // Dernière utilisation, au plus une écriture toutes les 10 minutes.
+  if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 10 * 60_000) {
+    await db.update(desktopToken).set({ lastUsedAt: new Date() }).where(eq(desktopToken.id, row.tokenId));
+  }
+  return { id: u.id, name: u.name, email: u.email, role: u.role ?? "user", emailVerified: u.emailVerified, tokenId: row.tokenId };
+}
+
+/** Déconnexion depuis l'app : le jeton ne sert plus. */
+export async function revokeDesktopToken(tokenId: string) {
+  await db.update(desktopToken).set({ revokedAt: new Date() }).where(eq(desktopToken.id, tokenId));
+}
+
+// Installateurs nommés « Swell-Chain-0.2.0-Mac.zip » (Installateurs/build_all.sh) : tant que la version
+// et le nom du bundle ne sont pas remplis dans l'admin, on les lit dans ce nom.
+const INSTALLER_NAME = /^(.+?)-(\d+(?:\.\d+){1,3})-(?:Mac|Windows|Win)\.(?:zip|pkg|exe)$/i;
+const fromInstaller = (names: (string | null)[]) =>
+  names.map((n) => (n ? INSTALLER_NAME.exec(n) : null)).find((m) => m) ?? null;
+
+export type DesktopAccess = "owned" | "subscription" | "trial" | null;
+
+/**
+ * Tous les VST publiés, avec, si un client est connecté, son droit sur chacun :
+ * acheté (ou offert), compris dans son abonnement en cours, ou en essai.
+ */
+export async function getDesktopLibrary(account: { id: string; role: string } | null) {
+  const now = Date.now();
+  const plugins = await db.select().from(product).where(and(eq(product.type, "vst"), eq(product.published, true)));
+
+  const owned = new Set<string>();
+  const licenseKeys = new Map<string, string>();
+  const trials = new Map<string, Date>();
+  const subscription = new Map<string, Date>();
+  if (account) {
+    const [purchases, licenses, sub] = await Promise.all([getPurchases(account.id), getMyLicenses(account.id), getSubscription(account.id)]);
+    for (const p of purchases) if (p.productId) owned.add(p.productId);
+    for (const l of licenses) {
+      if (!l.productId || l.revokedAt) continue;
+      licenseKeys.set(l.productId, l.key);
+      if (l.trialEndsAt && !l.viaSubscription && l.trialEndsAt.getTime() > now) trials.set(l.productId, l.trialEndsAt);
+    }
+    for (const f of sub.formulas) {
+      if (!f.formula || !hasAccess(f.state)) continue;
+      for (const p of plugins) {
+        if (!formulaIncludes(f.formula, p.id)) continue;
+        const prev = subscription.get(p.id);
+        if (!prev || prev < f.accessEndsAt) subscription.set(p.id, f.accessEndsAt);
+      }
+    }
+  }
+
+  return plugins
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name, "fr"))
+    .map((p) => {
+      const access: DesktopAccess =
+        account && (account.role === "admin" || owned.has(p.id))
+          ? "owned"
+          : subscription.has(p.id)
+            ? "subscription"
+            : trials.has(p.id)
+              ? "trial"
+              : null;
+      const parsed = fromInstaller([p.installerMacName, p.installerWinName]);
+      return {
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        shortDescription: p.shortDescription,
+        shortDescriptionEn: p.shortDescriptionEn,
+        coverUrl: p.coverFile ? SHOP_URL + mediaUrl(p.coverFile) : null,
+        productUrl: SHOP_URL + productPath(p),
+        version: p.version ?? parsed?.[2] ?? null,
+        // Sans nom renseigné : celui de l'installateur, tirets compris (l'app compare sans ponctuation).
+        bundleName: p.bundleName ?? parsed?.[1] ?? null,
+        platforms: p.platforms,
+        formats: p.formats,
+        priceCents: p.priceCents,
+        salePriceCents: isOnSale(p, now) ? p.salePriceCents : null,
+        trialDays: p.trialDays,
+        installers: {
+          mac: p.installerMacFile ? { size: p.installerMacSize, name: p.installerMacName } : null,
+          win: p.installerWinFile ? { size: p.installerWinSize, name: p.installerWinName } : null,
+        },
+        access,
+        accessEndsAt: (access === "subscription" ? subscription.get(p.id) : access === "trial" ? trials.get(p.id) : null)?.toISOString() ?? null,
+        licenseKey: access ? (licenseKeys.get(p.id) ?? null) : null,
+      };
+    });
+}
