@@ -50,6 +50,8 @@ export type ProductFormValues = {
   published: boolean;
   featured: boolean;
   trialDays: number | null;
+  version: string | null;
+  bundleName: string | null;
 };
 
 /** Date au format du champ date (AAAA-MM-JJ), à l'heure de Paris. */
@@ -219,6 +221,18 @@ export function ProductForm({ product }: { product?: ProductFormValues }) {
               <span className="mt-1 block text-xs text-muted">
                 Ajoute un bouton « Essayer » sur la fiche : une clé d&apos;essai pour 1 ordinateur, un seul essai par compte.
               </span>
+            </label>
+            <label className="text-sm">
+              <span className="font-medium">Version en ligne</span>
+              <input name="version" maxLength={20} defaultValue={product?.version ?? ""} placeholder="1.0.2" className={input} />
+              <span className="mt-1 block text-xs text-muted">
+                Celle des installateurs envoyés. À changer à chaque nouvelle version : Swell Audio Desktop propose alors la mise à jour.
+              </span>
+            </label>
+            <label className="text-sm">
+              <span className="font-medium">Nom du bundle</span>
+              <input name="bundleName" maxLength={80} defaultValue={product?.bundleName ?? ""} placeholder="Swell Chain" className={input} />
+              <span className="mt-1 block text-xs text-muted">Nom du fichier installé, sans .vst3 / .component : sert à le retrouver sur l&apos;ordinateur.</span>
             </label>
           </div>
         )}

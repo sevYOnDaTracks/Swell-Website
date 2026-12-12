@@ -209,9 +209,33 @@ export const product = sqliteTable(
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     // VST : durée de la démo offerte aux comptes connectés (null ou 0 = pas de démo).
     trialDays: integer("trial_days"),
+    // VST : version des installateurs en ligne ("1.0.2"). Swell Audio Desktop la compare à la version installée.
+    version: text("version"),
+    // VST : nom du bundle installé ("Swell Chain" pour Swell Chain.vst3), pour reconnaître le plugin sur l'ordinateur.
+    bundleName: text("bundle_name"),
     ...timestamps,
   },
   (t) => [index("product_type_idx").on(t.type)],
+);
+
+// Ordinateur connecté à l'app Swell Audio Desktop. Seule l'empreinte SHA-256 du jeton est gardée.
+export const desktopToken = sqliteTable(
+  "desktop_token",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    // Nom de l'ordinateur envoyé par l'app ("MacBook de Sevy").
+    deviceName: text("device_name").notNull().default(""),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+    ...timestamps,
+  },
+  (t) => [index("desktop_token_user_idx").on(t.userId)],
 );
 
 // --- Services et tarifs (modifiables depuis /admin/offres) ----------------
