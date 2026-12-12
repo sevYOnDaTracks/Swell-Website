@@ -26,7 +26,7 @@ export function DownloadButtons({ links, version }: { links: Links; version: str
   const mac = (
     <div key="mac" className="flex flex-col gap-2 sm:flex-row">
       <a href={links.macArm} className={os === "windows" ? ghost : primary} download>
-        <AppleLogo size={17} className="-mt-0.5" /> {t("Mac Apple Silicon (M1 à M4)", "Mac Apple Silicon (M1 to M4)")}
+        <AppleLogo size={17} className="-mt-0.5" /> Mac Apple Silicon
       </a>
       <a href={links.macIntel} className={ghost} download>
         <AppleLogo size={17} className="-mt-0.5" /> Mac Intel (x86)
