@@ -17,7 +17,7 @@ const sortLabelsEn: Record<(typeof sortOptions)[number]["value"], string> = {
 const priceLabel = (o: (typeof priceOptions)[number], t: Translator) =>
   o.value === "" ? t(o.label, "Price") : o.value === "0" ? t(o.label, "Free") : t(o.label, `Under €${o.value}`);
 
-type Filters = { q?: string; type?: string; genre?: string; max?: number; platform?: string; sort?: string };
+type Filters = { q?: string; type?: string; genre?: string; max?: number; platform?: string; sort?: string; sale?: boolean };
 
 const select =
   "min-w-0 flex-1 rounded-lg border border-white/10 bg-surface px-3 py-2 text-sm outline-none transition-colors focus:border-white/50 [color-scheme:dark]";
@@ -27,11 +27,13 @@ export function ShopFilters({
   types,
   genres,
   showPlatform,
+  showSale = false,
 }: {
   filters: Filters;
   types: ProductType[];
   genres: string[];
   showPlatform: boolean;
+  showSale?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -49,6 +51,7 @@ export function ShopFilters({
       max: filters.max?.toString(),
       platform: filters.platform,
       sort: filters.sort,
+      promo: filters.sale ? "1" : undefined,
       ...changes,
     };
     for (const [k, v] of Object.entries(next)) if (v && !(k === "sort" && v === "recent")) params.set(k, v);
@@ -67,7 +70,7 @@ export function ShopFilters({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seule la saisie déclenche la recherche
   }, [q]);
 
-  const hasFilters = Boolean(filters.q || filters.type || filters.genre || filters.platform || filters.max !== undefined);
+  const hasFilters = Boolean(filters.q || filters.type || filters.genre || filters.platform || filters.sale || filters.max !== undefined);
 
   return (
     <div className="space-y-4">
@@ -130,6 +133,11 @@ export function ShopFilters({
             {t(productTypeLabels[type], productTypeLabelsEn[type])}
           </Pill>
         ))}
+        {(showSale || filters.sale) && (
+          <Pill active={!!filters.sale} onClick={() => update({ promo: filters.sale ? undefined : "1" })}>
+            {t("En promo", "On sale")}
+          </Pill>
+        )}
         {hasFilters && (
           <button
             type="button"

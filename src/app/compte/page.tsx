@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
 import { AudioLines, CalendarPlus, CheckCircle2, ChevronRight, Clock, Download, MonitorSmartphone, Plug, ShoppingBag } from "lucide-react";
 import { Card, DashboardShell, DashboardSkeleton, EmptyState } from "@/components/dashboard/DashboardShell";
+import { LegacyHashRedirect } from "@/components/dashboard/LegacyHashRedirect";
 import { OnboardingTour } from "@/components/dashboard/OnboardingTour";
 import { OrderStatusBadge } from "@/components/orders/OrderStatus";
 import { BookingStatusBadge } from "@/components/booking/BookingStatus";
@@ -38,9 +39,12 @@ const REMOTE_SERVICES = new Set(["plugins"]);
 
 export default function AccountPage({ searchParams }: PageProps<"/compte">) {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <AccountContent searchParams={searchParams} />
-    </Suspense>
+    <>
+      <LegacyHashRedirect />
+      <Suspense fallback={<DashboardSkeleton />}>
+        <AccountContent searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
