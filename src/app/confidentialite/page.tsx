@@ -1,5 +1,5 @@
 import { SHOP_URL } from "@/lib/sites";
-import { LegalPage, Section, V } from "@/components/legal/LegalPage";
+import { LegalPage, Section } from "@/components/legal/LegalPage";
 import { legal } from "@/lib/legal";
 import { StatsOptOut } from "@/components/analytics/StatsOptOut";
 
@@ -10,7 +10,7 @@ export default function ConfidentialitePage() {
     <LegalPage title="Politique de confidentialité">
       <Section title="Responsable du traitement">
         <p>
-          <V>{legal.owner}</V>, {legal.brand}, <V>{legal.address}</V> — {legal.email}.
+          {legal.owner}, {legal.address} — {legal.email}.
         </p>
       </Section>
 
@@ -20,7 +20,15 @@ export default function ConfidentialitePage() {
           <li>Connexion avec Google : nom, email et photo de profil transmis par Google.</li>
           <li>Profil (facultatif) : numéro de téléphone, date de naissance et photo de profil, modifiables ou supprimables à tout moment depuis « Mon profil ».</li>
           <li>Réservations : service, date, créneau et message laissé lors de la réservation.</li>
-          <li>Achats (à venir) : produits achetés et historique de téléchargement.</li>
+          <li>Achats et abonnements : produits achetés, formules, essais, clés de licence et historique de téléchargement.</li>
+          <li>
+            Licences : nom et identifiant technique des ordinateurs où un plugin est activé (pour respecter le nombre d&apos;ordinateurs
+            autorisés et l&apos;essai gratuit unique).
+          </li>
+          <li>
+            Swell Audio Desktop : nom de l&apos;ordinateur connecté, date de dernière utilisation, et un jeton de connexion dont seule
+            l&apos;empreinte est gardée. Tu peux déconnecter l&apos;app depuis l&apos;app ; changer ton mot de passe la déconnecte partout.
+          </li>
           <li>Données techniques : adresse IP et navigateur, utilisés pour la sécurité des connexions.</li>
         </ul>
       </Section>
@@ -55,7 +63,7 @@ export default function ConfidentialitePage() {
           <li>Resend : envoi des emails (peut impliquer un transfert hors UE, encadré par des clauses contractuelles types).</li>
           <li>Google : uniquement si tu choisis la connexion avec Google.</li>
           <li>YouTube : uniquement si tu lances une vidéo YouTube sur une fiche produit. Rien n&apos;est chargé depuis YouTube avant ce clic.</li>
-          <li>Prestataire de paiement (à venir) : traitement sécurisé des paiements, sans accès de {legal.brand} à tes données bancaires.</li>
+          <li>Prestataires de paiement (PayPal et autres moyens proposés à la commande) : paiement sécurisé, sans accès de {legal.brand} à tes données bancaires.</li>
         </ul>
       </Section>
 

@@ -168,6 +168,9 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
         access,
         accessEndsAt: (access === "subscription" ? subscription.get(p.id) : access === "trial" ? trials.get(p.id) : null)?.toISOString() ?? null,
         licenseKey: access ? (licenseKeys.get(p.id) ?? null) : null,
+        // Banque de sons à télécharger à part (Kora, Natural Synthetiser...) : comme sur le site, pour ceux qui y ont droit.
+        extraUrl: access ? p.extraUrl : null,
+        extraLabel: access && p.extraUrl ? p.extraLabel : null,
       };
     });
 }
