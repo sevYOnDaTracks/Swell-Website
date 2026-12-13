@@ -119,7 +119,7 @@ export async function notifyProductUpdates(productIds: string[], opts: { dryRun?
       .split("\n")
       .map((l) => l.replace(/^\s*[-•*–]\s*/, "").trim())
       .filter(Boolean)
-      .slice(0, 4);
+      .slice(0, 6);
     for (const r of recipients) {
       const key = r.email.trim().toLowerCase();
       const entry = perEmail.get(key) ?? { name: r.name, items: [] };
@@ -140,6 +140,9 @@ export async function notifyProductUpdates(productIds: string[], opts: { dryRun?
     if (i++ > 0) await new Promise((res) => setTimeout(res, SEND_GAP_MS));
     const firstName = name.trim().split(/\s+/)[0] || "";
     const one = items.length === 1;
+    // Nouveautés communes à tous ses plugins : dites une fois, puis chaque plugin avec ce qui lui est propre.
+    const common = one ? [] : items[0].notes.filter((n) => items.every((it) => it.notes.includes(n)));
+    const own = (it: Entry) => it.notes.filter((n) => !common.includes(n));
     await sendEmail({
       to: email,
       subject: one ? `Mise à jour disponible : ${items[0].name}` : `${items.length} de tes plugins Swell sont mis à jour`,
@@ -147,7 +150,13 @@ export async function notifyProductUpdates(productIds: string[], opts: { dryRun?
       paragraphs: [
         `Salut ${firstName},`,
         ...(opts.intro ? [opts.intro] : []),
-        ...items.flatMap((it) => [`${it.name} ${it.version}`, ...it.notes.map((n) => `• ${n}`)]),
+        ...(common.length ? ["Nouveau dans toutes ces versions :", ...common.map((n) => `• ${n}`)] : []),
+        ...(one
+          ? [`${items[0].name} ${items[0].version}`, ...items[0].notes.map((n) => `• ${n}`)]
+          : [
+              "Tes plugins mis à jour :",
+              ...items.map((it) => `• ${it.name} ${it.version}${own(it).length ? ` : ${own(it).join(" ")}` : ""}`),
+            ]),
         "Avec l'app Swell Audio, tout s'installe en un clic (onglet Mises à jour). Sinon, télécharge-les depuis ton espace et installe-les par-dessus les anciennes. Tes licences restent valables.",
       ],
       cta: { label: "Voir mes plugins", href: `${SITE_URL}/compte/plugins` },
