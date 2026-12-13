@@ -33,7 +33,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
   const text = [
     email.title,
     "",
-    ...email.paragraphs,
+    ...email.paragraphs.filter((p) => !imageUrl(p)),
     email.cta ? `\n${email.cta.label}${email.lang === "en" ? ":" : " :"} ${email.cta.href}` : "",
     email.unsubscribeUrl ? `\n${unsubscribeLabel(email.lang)}${email.lang === "en" ? ":" : " :"} ${email.unsubscribeUrl}` : "",
   ].join("\n");
@@ -71,9 +71,20 @@ export async function sendEmail(email: Email): Promise<boolean> {
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** Un paragraphe fait seulement du lien d'une image (/media/….png ou https://….jpg) s'affiche comme image. */
+const IMAGE_PARAGRAPH = /^(https:\/\/\S+|\/media\/[\w.-]+)\.(png|jpe?g|webp|gif)$/i;
+const imageUrl = (p: string) => (IMAGE_PARAGRAPH.test(p.trim()) ? (p.trim().startsWith("/") ? SITE_URL + p.trim() : p.trim()) : null);
+
 /** Gabarit noir et blanc aux couleurs du site, compatible avec les clients mail. */
 function renderHtml({ title, paragraphs, cta, unsubscribeUrl, lang }: Email) {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 14px;line-height:1.6;color:#d4d4d4">${escape(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const body = paragraphs
+    .map((p) => {
+      const img = imageUrl(p);
+      return img
+        ? `<p style="margin:4px 0 18px"><img src="${escape(img)}" alt="" width="464" style="display:block;width:100%;max-width:464px;height:auto;border:1px solid #262626;border-radius:12px"></p>`
+        : `<p style="margin:0 0 14px;line-height:1.6;color:#d4d4d4">${escape(p).replace(/\n/g, "<br>")}</p>`;
+    })
+    .join("");
   const button = cta
     ? `<p style="margin:24px 0 0"><a href="${escape(cta.href)}" style="display:inline-block;background:#fafafa;color:#050505;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${escape(cta.label)}</a></p>`
     : "";

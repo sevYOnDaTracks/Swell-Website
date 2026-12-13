@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { emailCampaign, emailLog, license, product, shopOrder, shopOrderItem, user } from "@/db/schema";
+import { desktopToken, emailCampaign, emailLog, license, product, shopOrder, shopOrderItem, user } from "@/db/schema";
 import { sendEmail, SITE_URL } from "./email";
 import { getAdminSubscribers } from "./subscriptions";
 
@@ -68,6 +68,8 @@ export async function getAudienceOptions(): Promise<AudienceOption[]> {
     { value: "subscribers", label: "Abonnés actifs", hint: "Abonnement en cours ou dans sa marge." },
     { value: "trial", label: "En essai gratuit", hint: "Essai de l'abonnement en cours." },
     { value: "no-purchase", label: "Inscrits sans achat", hint: "Ont accepté les emails mais n'ont encore rien acheté." },
+    { value: "no-app", label: "N'ont pas l'app Swell Audio", hint: "Contacts qui ne se sont encore jamais connectés à l'app." },
+    { value: "app", label: "Ont l'app Swell Audio", hint: "Contacts connectés à l'app sur au moins un ordinateur." },
     ...plugins.map((p) => ({ value: `product:${p.id}`, label: `Possèdent ${p.name}`, hint: "Achat, cadeau, démo ou abonnement." })),
   ];
 }
@@ -87,6 +89,10 @@ export async function getAudience(audience: string): Promise<Recipient[]> {
   if (audience === "all") return db.select(pick).from(user).where(reachable);
   if (audience === "customers") return db.select(pick).from(user).where(and(base, inArray(user.id, buyers)));
   if (audience === "no-purchase") return db.select(pick).from(user).where(and(base, isNotNull(user.marketingConsentAt), notInArray(user.id, buyers)));
+  if (audience === "app" || audience === "no-app") {
+    const appUsers = db.selectDistinct({ id: desktopToken.userId }).from(desktopToken).where(isNull(desktopToken.revokedAt));
+    return db.select(pick).from(user).where(and(reachable, audience === "app" ? inArray(user.id, appUsers) : notInArray(user.id, appUsers)));
+  }
   if (audience === "subscribers" || audience === "trial") {
     const subs = await getAdminSubscribers();
     const ids = [...new Set(subs.filter((s) => (audience === "trial" ? s.state === "trial" : s.state === "active" || s.state === "grace")).map((s) => s.userId))];
