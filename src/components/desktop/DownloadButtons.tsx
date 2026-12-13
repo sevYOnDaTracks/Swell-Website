@@ -15,18 +15,18 @@ function detectOs(): Os {
 }
 
 /** Boutons de téléchargement de l'app, celui du système du visiteur en premier. */
-export function DownloadButtons({ links, version }: { links: Links; version: string | null }) {
+export function DownloadButtons({ links, version, align = "center" }: { links: Links; version: string | null; align?: "center" | "start" }) {
   const t = useT();
   // Système du visiteur, lu après l'hydratation (null côté serveur : Mac en premier par défaut).
   const os = useSyncExternalStore(noop, detectOs, () => null);
 
-  const primary = "inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-[15px] font-semibold text-black transition-colors hover:bg-neutral-200";
-  const ghost = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3.5 text-[15px] font-medium transition-colors hover:bg-white/5";
+  const primary = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-5 py-3.5 text-[15px] font-semibold text-black transition-colors hover:bg-neutral-200";
+  const ghost = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/15 px-5 py-3.5 text-[15px] font-medium transition-colors hover:bg-white/5";
 
   const mac = (
-    <div key="mac" className="flex flex-col gap-2 sm:flex-row">
+    <div key="mac" className={align === "start" ? "contents" : "flex flex-col gap-2 sm:flex-row"}>
       <a href={links.macArm} className={os === "windows" ? ghost : primary} download>
-        <AppleLogo size={17} className="-mt-0.5" /> {t("Mac Apple Silicon (M1 à M4)", "Mac Apple Silicon (M1 to M4)")}
+        <AppleLogo size={17} className="-mt-0.5" /> Mac Apple Silicon
       </a>
       <a href={links.macIntel} className={ghost} download>
         <AppleLogo size={17} className="-mt-0.5" /> Mac Intel (x86)
@@ -40,8 +40,8 @@ export function DownloadButtons({ links, version }: { links: Links; version: str
   );
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="flex flex-col items-center gap-2 lg:flex-row">{os === "windows" ? [windows, mac] : [mac, windows]}</div>
+    <div className={`flex flex-col items-center gap-3 ${align === "start" ? "lg:items-start" : ""}`}>
+      <div className={align === "start" ? "flex flex-wrap justify-center gap-2 lg:justify-start" : "flex flex-col items-center gap-2 lg:flex-row"}>{os === "windows" ? [windows, mac] : [mac, windows]}</div>
       <p className="flex items-center gap-1.5 text-xs text-muted">
         <Download size={13} />
         {t("Gratuit", "Free")}
