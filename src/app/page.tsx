@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${SHOP_URL}/`,
       title: t("Swell — Plugins VST, AU & sons pour beatmakers", "Swell — VST & AU plugins and sounds for beatmakers"),
       description: t(
-        "Plugins Swell (VST3, AU, Standalone), drum kits et sons pour beatmakers, pensés par un ingé son et prêts à glisser dans ton DAW.",
-        "Swell plugins (VST3, AU, Standalone), drum kits and sounds for beatmakers, designed by a sound engineer and ready to drop into your DAW.",
+        "Plugins Swell (VST3 et AU), drum kits et sons pour beatmakers, pensés par un ingé son et prêts à glisser dans ton DAW.",
+        "Swell plugins (VST3 and AU), drum kits and sounds for beatmakers, designed by a sound engineer and ready to drop into your DAW.",
       ),
       lang,
     });

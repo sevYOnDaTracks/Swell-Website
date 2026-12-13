@@ -4,7 +4,7 @@ import { getPublishedProducts } from "@/lib/shop";
 import { findFormula } from "@/lib/subscription-plans";
 import { getPublicSubscriptionSettings } from "@/lib/subscriptions";
 
-// Formats livrés : VST3 (Windows et Mac), AU (Mac) et Standalone. Pas d'AAX, donc pas de Pro Tools.
+// Formats livrés : VST3 (Windows et Mac) et AU (Mac) ; Standalone seulement pour les instruments. Pas d'AAX, donc pas de Pro Tools.
 const DAWS = ["FL Studio", "Ableton Live", "Logic Pro", "Studio One", "Cubase", "Reaper"];
 
 /** Bande sous le premier écran : ce qu'on achète, en faits vérifiables (calculés, rien d'inventé). */
@@ -14,7 +14,7 @@ export async function HomeFacts() {
   const trial = sub.enabled && sub.trialDays > 0 ? findFormula(sub, sub.trialFormulaId) : null;
   const facts = [
     t(`${plugins} plugins`, `${plugins} plugins`),
-    "VST3 · AU · Standalone",
+    "VST3 · AU",
     t("Mac (Apple Silicon et Intel) et Windows", "Mac (Apple Silicon and Intel) and Windows"),
     trial ? t(`${sub.trialDays} jours d'essai gratuit sur ${trial.name}`, `${sub.trialDays}-day free trial on ${trial.name}`) : null,
   ].filter((f) => f !== null);

@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SHOP_URL),
   title: "Swell — Plugins VST, AU & sons pour beatmakers",
   description:
-    "Plugins Swell (VST3, AU, Standalone) et sons pour beatmakers.",
+    "Plugins Swell (VST3 et AU) et sons pour beatmakers.",
   openGraph: { siteName: "Swell", locale: "fr_FR", type: "website", images: [SHARE_IMAGE] },
   twitter: { card: "summary_large_image" },
 };

@@ -15,7 +15,7 @@ export async function ShopHero() {
     plugins.length > 0 && `${plugins.length} plugin${plugins.length > 1 ? "s" : ""} Swell`,
     free > 0 && t(`${free} gratuit${free > 1 ? "s" : ""}`, `${free} free`),
     withTrial > 0 && t("Démo gratuite sur certains plugins", "Free demo on some plugins"),
-    t("VST3, AU et Standalone · Windows et Mac", "VST3, AU and Standalone · Windows and Mac"),
+    t("VST3 et AU · Windows et Mac", "VST3 and AU · Windows and Mac"),
   ].filter((f): f is string => !!f);
 
   // Plugins d'abord, puis le reste de la boutique.
