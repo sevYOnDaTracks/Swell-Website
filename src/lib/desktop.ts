@@ -136,6 +136,9 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
         coverUrl: p.coverFile ? SHOP_URL + mediaUrl(p.coverFile) : null,
         productUrl: SHOP_URL + productPath(p),
         version: p.version ?? parsed?.[2] ?? null,
+        // Ce que change la version en ligne (une ligne par nouveauté) et sa date.
+        versionNotes: p.versionNotes,
+        versionDate: (p.versionDate ?? (p.version ? p.updatedAt : null))?.toISOString() ?? null,
         // Sans nom renseigné : celui de l'installateur, tirets compris (l'app compare sans ponctuation).
         bundleName: p.bundleName ?? parsed?.[1] ?? null,
         platforms: p.platforms,

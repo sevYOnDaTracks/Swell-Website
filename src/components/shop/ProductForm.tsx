@@ -54,6 +54,7 @@ export type ProductFormValues = {
   featured: boolean;
   trialDays: number | null;
   version: string | null;
+  versionNotes: string | null;
   bundleName: string | null;
 };
 
@@ -230,6 +231,20 @@ export function ProductForm({ product }: { product?: ProductFormValues }) {
               <input name="version" maxLength={20} defaultValue={product?.version ?? ""} placeholder="1.0.2" className={input} />
               <span className="mt-1 block text-xs text-muted">
                 Celle des installateurs envoyés. À changer à chaque nouvelle version : Swell Audio Desktop propose alors la mise à jour.
+              </span>
+            </label>
+            <label className="text-sm sm:col-span-2">
+              <span className="font-medium">Nouveautés de cette version</span>
+              <textarea
+                name="versionNotes"
+                rows={4}
+                maxLength={2000}
+                defaultValue={product?.versionNotes ?? ""}
+                placeholder={"Nouveau mode Stereo Wide\nLatence réduite de moitié\nCorrection du crash au chargement dans FL Studio"}
+                className={input}
+              />
+              <span className="mt-1 block text-xs text-muted">
+                Une nouveauté par ligne. Swell Audio Desktop les montre avec la mise à jour, pour que tes clients sachent ce qui change.
               </span>
             </label>
             <label className="text-sm">

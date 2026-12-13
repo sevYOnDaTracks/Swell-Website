@@ -127,12 +127,16 @@ export async function saveProduct(formData: FormData): Promise<Result> {
       ? Number(text(formData, "trialDays"))
       : null,
     version: (hasCompatibility(type) && /^[0-9A-Za-z.+-]{1,20}$/.test(text(formData, "version")) && text(formData, "version")) || null,
+    versionNotes: (hasCompatibility(type) && text(formData, "versionNotes").slice(0, 2000)) || null,
     bundleName: (hasCompatibility(type) && text(formData, "bundleName").replace(/\.(vst3|component|app|exe)$/i, "").slice(0, 80)) || null,
   };
 
+  // Nouvelle version en ligne : sa date, affichée dans l'app avec les nouveautés.
+  const versionDate = values.version && values.version !== existing?.version ? new Date() : (existing?.versionDate ?? null);
+
   let savedId = existing?.id;
-  if (existing) await db.update(product).set(values).where(eq(product.id, existing.id));
-  else [{ id: savedId }] = await db.insert(product).values(values).returning({ id: product.id });
+  if (existing) await db.update(product).set({ ...values, versionDate }).where(eq(product.id, existing.id));
+  else [{ id: savedId }] = await db.insert(product).values({ ...values, versionDate }).returning({ id: product.id });
 
   await Promise.all(removedPhotos.map(deleteUpload));
   if (videoId) await deleteUpload(existing?.videoFile);

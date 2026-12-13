@@ -60,6 +60,7 @@ async function EditProductContent({ params, searchParams }: PageProps<"/admin/pr
           featured: row.featured,
           trialDays: row.trialDays,
           version: row.version,
+          versionNotes: row.versionNotes,
           bundleName: row.bundleName,
           manualFile: row.manualFile,
           manualName: row.manualName,
