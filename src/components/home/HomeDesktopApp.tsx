@@ -70,9 +70,9 @@ function AppPreview({ plugins, L }: { plugins: { name: string; cover: string }[]
         </div>
         <div className="flex">
           <div className="hidden w-40 shrink-0 border-r border-white/5 p-3 md:block">
-            <div className="mb-4 flex items-center gap-2 px-2 pt-1">
-              <Image src="/swell-mark.png" alt="" width={18} height={18} />
-              <span className="text-xs font-semibold">Swell Audio</span>
+            <div className="mb-4 flex items-center gap-2.5 px-1.5 pt-1">
+              <Image src="/swell-mark.png" alt="" width={28} height={28} />
+              <span className="text-sm leading-tight font-semibold">Swell Audio</span>
             </div>
             {nav.map((label, i) => (
               <div key={label} className={`flex items-center justify-between rounded-md px-2 py-1.5 text-xs ${i === 1 ? "bg-white/[0.07] text-foreground" : "text-muted"}`}>
