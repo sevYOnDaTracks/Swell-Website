@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Download } from "lucide-react";
+import Link from "next/link";
+import { Download, ShieldQuestion } from "lucide-react";
 import { useT } from "@/components/i18n/Prefs";
 import { AppleLogo, WindowsLogo } from "./OsLogos";
 
@@ -48,6 +49,14 @@ export function DownloadButtons({ links, version, align = "center" }: { links: L
         {version ? ` · version ${version}` : ""} · {t("environ 120 Mo", "about 120 MB")}
         {os !== "windows" && t(" · ton Mac : menu Pomme > À propos de ce Mac (« Puce Apple » ou « Intel »)", " · your Mac: Apple menu > About This Mac (“Apple chip” or “Intel”)")}
       </p>
+      <Link href="/app#premiere-ouverture" className="flex items-center gap-1.5 text-xs text-foreground/70 underline-offset-4 hover:text-foreground hover:underline">
+        <ShieldQuestion size={13} />
+        {os === "windows"
+          ? t("Edge ou Windows bloque le fichier ? La marche à suivre", "Edge or Windows blocks the file? Here's what to do")
+          : os === "mac"
+            ? t("macOS refuse d'ouvrir l'app ? La marche à suivre", "macOS won't open the app? Here's what to do")
+            : t("Bloqué au téléchargement ou à l'ouverture ? La marche à suivre", "Blocked when downloading or opening? Here's what to do")}
+      </Link>
     </div>
   );
 }

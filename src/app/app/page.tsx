@@ -85,15 +85,15 @@ export default async function DesktopAppPage() {
           </ol>
         </section>
 
-        <section className="mx-auto max-w-5xl px-4 pb-24 sm:px-6">
+        <section id="premiere-ouverture" className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-24 sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight">{L("Première ouverture", "First launch")}</h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-white/5 bg-surface p-5 text-sm">
               <p className="font-medium">Mac</p>
               <p className="mt-2 text-muted">
                 {L(
-                  "Ouvre le fichier .dmg et glisse Swell Audio dans Applications. Si macOS refuse de l'ouvrir la première fois : Réglages Système > Confidentialité et sécurité, puis « Ouvrir quand même ».",
-                  "Open the .dmg and drag Swell Audio into Applications. If macOS won't open it the first time: System Settings > Privacy & Security, then “Open Anyway”.",
+                  "Ouvre le fichier .dmg et glisse Swell Audio dans Applications. Si macOS refuse de l'ouvrir la première fois : ferme le message, puis Réglages Système > Confidentialité et sécurité, et « Ouvrir quand même » (une seule fois).",
+                  "Open the .dmg and drag Swell Audio into Applications. If macOS won't open it the first time: close the message, then System Settings > Privacy & Security, and “Open Anyway” (only once).",
                 )}
               </p>
             </div>
@@ -101,8 +101,8 @@ export default async function DesktopAppPage() {
               <p className="font-medium">Windows</p>
               <p className="mt-2 text-muted">
                 {L(
-                  "Lance le fichier .exe : l'app s'installe et s'ouvre. Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires », puis « Exécuter quand même ».",
-                  "Run the .exe: the app installs and opens. If Windows shows “Windows protected your PC”: “More info”, then “Run anyway”.",
+                  "Si Edge bloque le téléchargement : clique sur « … » à côté du fichier, puis « Conserver », « Afficher plus » et « Conserver quand même ». Lance ensuite le fichier .exe : l'app s'installe et s'ouvre. Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires », puis « Exécuter quand même ».",
+                  "If Edge blocks the download: click “…” next to the file, then “Keep”, “Show more” and “Keep anyway”. Then run the .exe: the app installs and opens. If Windows shows “Windows protected your PC”: “More info”, then “Run anyway”.",
                 )}
               </p>
             </div>
