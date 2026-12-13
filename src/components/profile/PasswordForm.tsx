@@ -32,7 +32,7 @@ export function PasswordForm() {
       });
       if (error) return setMessage({ ok: false, text: error.code && ERRORS[error.code] ? t(...ERRORS[error.code]) : t("Une erreur est survenue, réessaie.", "Something went wrong, try again.") });
       form.reset();
-      setMessage({ ok: true, text: t("Mot de passe modifié. Tes autres appareils ont été déconnectés.", "Password changed. Your other devices have been signed out.") });
+      setMessage({ ok: true, text: t("Mot de passe modifié. Tes autres appareils, et Swell Audio Desktop, ont été déconnectés.", "Password changed. Your other devices, and Swell Audio Desktop, have been signed out.") });
     });
   }
 

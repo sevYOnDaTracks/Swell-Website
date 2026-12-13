@@ -1,5 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { and, eq, isNull } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
 import { db } from "@/db";
@@ -7,6 +9,17 @@ import * as schema from "@/db/schema";
 import { sendEmail } from "./email";
 import { isLang, LANG_COOKIE, makeT, type Lang } from "./i18n";
 import { MIX_URL, SHOP_URL } from "./sites";
+
+/**
+ * Nouveau mot de passe (changé ou réinitialisé) : les ordinateurs connectés à Swell Audio Desktop sont
+ * déconnectés aussi, comme les autres sessions du site. Leur jeton ne sert plus.
+ */
+async function revokeDesktopTokens(userId: string) {
+  await db
+    .update(schema.desktopToken)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(schema.desktopToken.userId, userId), isNull(schema.desktopToken.revokedAt)));
+}
 
 // Les emails listés dans ADMIN_EMAILS reçoivent le rôle admin à l'inscription.
 const adminEmails = (process.env.ADMIN_EMAILS ?? "")
@@ -45,6 +58,7 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
+    onPasswordReset: async ({ user }) => revokeDesktopTokens(user.id),
     sendResetPassword: async ({ user, url }, request) => {
       const t = makeT(emailLang(user, request));
       await sendEmail({
@@ -100,6 +114,14 @@ export const auth = betterAuth({
     accountLinking: { enabled: true, trustedProviders: ["google"] },
   },
   plugins: [admin()],
+  hooks: {
+    // Mot de passe changé depuis le profil (« déconnecter les autres appareils ») : l'app aussi.
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/change-password" || ctx.context.returned instanceof Error) return;
+      const userId = ctx.context.newSession?.user.id ?? ctx.context.session?.user.id;
+      if (userId) await revokeDesktopTokens(userId);
+    }),
+  },
   databaseHooks: {
     user: {
       create: {

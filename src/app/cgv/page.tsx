@@ -1,6 +1,6 @@
 import { SHOP_URL } from "@/lib/sites";
 import Link from "next/link";
-import { LegalPage, Section, V } from "@/components/legal/LegalPage";
+import { LegalPage, Section } from "@/components/legal/LegalPage";
 import { legal } from "@/lib/legal";
 
 export const metadata = { title: "Conditions générales de vente — Swell", alternates: { canonical: `${SHOP_URL}/cgv` } };
@@ -10,7 +10,7 @@ export default function CgvPage() {
     <LegalPage title="Conditions générales de vente">
       <Section title="1. Objet">
         <p>
-          Les présentes conditions régissent les prestations proposées par <V>{legal.owner}</V> sous la marque {legal.brand}{" "}
+          Les présentes conditions régissent les prestations proposées par {legal.owner}{" "}
           sur le site {legal.site} : mixage et mastering, production et reproduction d&apos;instrumentales, prise de voix à
           distance, installation de plugins à distance, ainsi que la vente de produits numériques (VST, drum kits, sample
           packs, presets). Toute réservation ou commande implique leur acceptation.
@@ -38,7 +38,7 @@ export default function CgvPage() {
 
       <Section title="4. Prix et paiement">
         <p>
-          Les prix sont indiqués en euros sur le site. <V>{legal.vat}</V>. Les prestations sur devis font l&apos;objet
+          Les prix sont indiqués en euros sur le site.{legal.vat ? ` ${legal.vat}.` : ""} Les prestations sur devis font l&apos;objet
           d&apos;une proposition écrite avant tout engagement.
         </p>
         <p>
@@ -126,8 +126,10 @@ export default function CgvPage() {
       <Section title="11. Litiges">
         <p>
           Les présentes conditions sont soumises au droit français. En cas de litige, le client peut écrire à {legal.email}{" "}
-          pour trouver une solution amiable. À défaut, il peut recourir gratuitement au médiateur de la consommation :{" "}
-          <V>{legal.mediator}</V>, ou à la plateforme européenne de règlement des litiges en ligne.
+          pour trouver une solution amiable.
+          {legal.mediator
+            ? ` À défaut, il peut recourir gratuitement au médiateur de la consommation : ${legal.mediator}, ou à la plateforme européenne de règlement des litiges en ligne.`
+            : " À défaut, il peut recourir à la plateforme européenne de règlement des litiges en ligne."}
         </p>
       </Section>
     </LegalPage>

@@ -1,6 +1,6 @@
 import { SHOP_URL } from "@/lib/sites";
 import Link from "next/link";
-import { LegalPage, Section, V } from "@/components/legal/LegalPage";
+import { LegalPage, Section } from "@/components/legal/LegalPage";
 import { legal } from "@/lib/legal";
 
 export const metadata = { title: "Mentions légales — Swell", alternates: { canonical: `${SHOP_URL}/mentions-legales` } };
@@ -10,25 +10,18 @@ export default function MentionsLegalesPage() {
     <LegalPage title="Mentions légales">
       <Section title="Éditeur du site">
         <p>
-          Le site {legal.site} est édité par <V>{legal.owner}</V>, <V>{legal.status}</V>.
+          Le site {legal.site} est édité par {legal.owner}
+          {legal.status ? `, ${legal.status}` : ""}.
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>
-            SIRET : <V>{legal.siret}</V>
-          </li>
-          <li>
-            Adresse : <V>{legal.address}</V>
-          </li>
+          {legal.siret && <li>SIRET : {legal.siret}</li>}
+          <li>Adresse : {legal.address}</li>
           <li>Email : {legal.email}</li>
-          <li>
-            Téléphone : <V>{legal.phone}</V>
-          </li>
-          <li>
-            <V>{legal.vat}</V>
-          </li>
+          {legal.phone && <li>Téléphone : {legal.phone}</li>}
+          {legal.vat && <li>{legal.vat}</li>}
         </ul>
         <p>
-          Directeur de la publication : <V>{legal.owner}</V>.
+          Directeur de la publication : {legal.owner}.
         </p>
       </Section>
 
