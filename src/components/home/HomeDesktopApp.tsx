@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, Download } from "lucide-react";
+import { ArrowRight, Check, Download, KeyRound, MousePointer2 } from "lucide-react";
 import { DownloadButtons } from "@/components/desktop/DownloadButtons";
 import { HeroMotion } from "./HeroMotion";
 import { DESKTOP_DOWNLOADS, desktopVersion } from "@/lib/desktop-release";
@@ -48,7 +48,19 @@ export async function HomeDesktopApp() {
   );
 }
 
-/** L'app dessinée : barre latérale, et la grille des plugins avec leur bouton. */
+/** Curseur animé : arrive sur le bouton puis clique (le parent doit être en position relative). */
+function Cursor({ className }: { className: string }) {
+  return (
+    <span className={`dm-cursor ${className} pointer-events-none absolute top-1/2 left-1/2 z-10`}>
+      <MousePointer2 size={20} className="fill-white text-black drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" strokeWidth={1.5} />
+    </span>
+  );
+}
+
+/**
+ * L'app en action, en boucle (12 s, tout en CSS) : un plugin s'installe, « Tout mettre à jour »,
+ * puis la licence s'active toute seule. Fenêtre en perspective, avec un reflet qui la balaie.
+ */
 function AppPreview({ plugins, L }: { plugins: { name: string; cover: string }[]; L: (fr: string, en: string) => string }) {
   const nav = [
     L("Accueil", "Home"),
@@ -59,9 +71,10 @@ function AppPreview({ plugins, L }: { plugins: { name: string; cover: string }[]
     L("Licences", "Licences"),
   ];
   return (
-    <div className="hero-float relative hidden sm:block" aria-hidden>
-      <div className="absolute -inset-8 -z-10 rounded-[40px] bg-white/[0.03] blur-2xl" />
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b] shadow-[0_40px_120px_rgba(0,0,0,0.65)]">
+    <div className="relative hidden w-full [perspective:2200px] sm:block lg:max-w-[560px] lg:translate-y-24 lg:justify-self-end" aria-hidden>
+      <div className="absolute -inset-10 -z-10 rounded-[48px] bg-white/[0.05] blur-3xl" />
+      <div className="dm-window relative overflow-hidden rounded-2xl border border-white/15 bg-[#0b0b0b]/95 shadow-[0_50px_140px_rgba(0,0,0,0.8)] backdrop-blur">
+        <div className="dm-shine pointer-events-none absolute inset-y-0 -left-1/2 z-20 w-1/3 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
         <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
           <span className="size-2.5 rounded-full bg-[#ff5f57]" />
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
@@ -77,38 +90,67 @@ function AppPreview({ plugins, L }: { plugins: { name: string; cover: string }[]
             {nav.map((label, i) => (
               <div key={label} className={`flex items-center justify-between rounded-md px-2 py-1.5 text-xs ${i === 1 ? "bg-white/[0.07] text-foreground" : "text-muted"}`}>
                 {label}
-                {i === 3 && <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-black">2</span>}
+                {i === 3 && <span className="dm-badge rounded-full bg-primary px-1.5 text-[10px] font-semibold text-black">2</span>}
               </div>
             ))}
           </div>
-          <div className="min-w-0 flex-1 p-4">
+          <div className="relative min-w-0 flex-1 p-4">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-sm font-semibold">{L("Mes plugins", "My plugins")}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-black">
+              <span className="dm-update-btn relative inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-black">
                 <Download size={11} /> {L("Tout mettre à jour", "Update all")}
+                <Cursor className="dm-cursor-b" />
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               {plugins.map((p, i) => (
-                <div key={p.name} className="overflow-hidden rounded-lg border border-white/5 bg-white/[0.03]">
+                <div
+                  key={p.name}
+                  className="dm-card overflow-hidden rounded-lg border border-white/5 bg-white/[0.03]"
+                  style={{ animationDelay: `${0.15 + i * 0.09}s` }}
+                >
                   <div className="relative aspect-square">
                     <Image src={p.cover} alt="" fill sizes="(min-width: 1024px) 14vw, 30vw" unoptimized className="object-cover" />
                   </div>
-                  <div className="flex items-center justify-between gap-2 p-2">
+                  <div className="flex h-8 items-center justify-between gap-2 px-2">
                     <span className="truncate text-[11px] font-medium">{p.name}</span>
                     {i === 2 ? (
-                      <span className="relative h-4 w-12 shrink-0 overflow-hidden rounded bg-white/10">
-                        <span className="hero-install-bar absolute inset-y-0 left-0 bg-primary" />
-                        <Check size={11} strokeWidth={3} className="hero-install-done absolute inset-0 m-auto text-black" />
+                      // Le plugin qu'on installe : bouton, barre de progression, puis coche.
+                      <span className="relative grid h-5 w-16 shrink-0 place-items-center">
+                        <span className="dm-install-btn absolute inset-0 grid place-items-center rounded bg-primary text-[10px] font-semibold text-black">
+                          {L("Installer", "Install")}
+                        </span>
+                        <span className="dm-install-track absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-white/15">
+                          <span className="dm-install-bar absolute inset-y-0 left-0 rounded-full bg-primary" />
+                        </span>
+                        <span className="dm-install-done absolute inset-0 flex items-center justify-end gap-1 text-[10px] text-foreground/80">
+                          <Check size={12} strokeWidth={2.5} /> {L("Installé", "Installed")}
+                        </span>
+                        <Cursor className="dm-cursor-a" />
                       </span>
-                    ) : i % 3 === 2 ? (
-                      <span className="shrink-0 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-black">{L("Installer", "Install")}</span>
+                    ) : i === 0 ? (
+                      // Le plugin mis à jour par « Tout mettre à jour ».
+                      <span className="relative grid h-5 w-14 shrink-0 place-items-center">
+                        <span className="dm-update-chip absolute inset-0 grid place-items-center rounded-full bg-white/15 text-[10px] font-semibold">1.3 → 1.4</span>
+                        <span className="dm-update-done absolute inset-0 flex items-center justify-end">
+                          <Check size={12} className="text-muted" />
+                        </span>
+                      </span>
                     ) : (
                       <Check size={12} className="shrink-0 text-muted" />
                     )}
                   </div>
                 </div>
               ))}
+            </div>
+            <div className="dm-toast absolute right-4 bottom-4 flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#151515] px-3.5 py-2.5 text-xs shadow-2xl">
+              <span className="grid size-7 place-items-center rounded-lg bg-primary text-black">
+                <KeyRound size={14} />
+              </span>
+              <span>
+                <strong className="block font-semibold">{L("Licence activée", "Licence activated")}</strong>
+                <span className="text-muted">{L("Sans rien coller", "Nothing to paste")}</span>
+              </span>
             </div>
           </div>
         </div>
