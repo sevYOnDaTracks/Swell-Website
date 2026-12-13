@@ -73,7 +73,7 @@ const escape = (s: string) =>
 
 /** Gabarit noir et blanc aux couleurs du site, compatible avec les clients mail. */
 function renderHtml({ title, paragraphs, cta, unsubscribeUrl, lang }: Email) {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 14px;line-height:1.6;color:#d4d4d4">${escape(p)}</p>`).join("");
+  const body = paragraphs.map((p) => `<p style="margin:0 0 14px;line-height:1.6;color:#d4d4d4">${escape(p).replace(/\n/g, "<br>")}</p>`).join("");
   const button = cta
     ? `<p style="margin:24px 0 0"><a href="${escape(cta.href)}" style="display:inline-block;background:#fafafa;color:#050505;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:8px">${escape(cta.label)}</a></p>`
     : "";
