@@ -68,6 +68,13 @@ export async function notifyProductUpdate(productId: string, opts: Options = {})
     .values({ key: noticeKey(p.id), value: version })
     .onConflictDoUpdate({ target: setting.key, set: { value: version } });
 
+  // Nouveautés renseignées dans l'admin : dites dans le mail, une par ligne.
+  const notes = (p.versionNotes ?? "")
+    .split("\n")
+    .map((l) => l.replace(/^\s*[-•*–]\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
   for (const [i, r] of recipients.entries()) {
     if (i > 0) await new Promise((res) => setTimeout(res, SEND_GAP_MS));
     const firstName = r.name.trim().split(/\s+/)[0] || "";
@@ -77,8 +84,9 @@ export async function notifyProductUpdate(productId: string, opts: Options = {})
       title: `${p.name} a été mis à jour`,
       paragraphs: [
         `Salut ${firstName},`,
-        `Une nouvelle version de ${p.name} est disponible : ${version}.`,
-        "Tu peux la télécharger dès maintenant depuis ton espace, puis l'installer par-dessus l'ancienne. Ta licence reste valable.",
+        `Une nouvelle version de ${p.name} est disponible : ${p.version ?? version}.`,
+        ...(notes.length ? ["Ce qui change :", ...notes.map((n) => `• ${n}`)] : []),
+        "Avec Swell Audio Desktop, elle s'installe en un clic (onglet Mises à jour). Sinon, télécharge-la depuis ton espace et installe-la par-dessus l'ancienne. Ta licence reste valable.",
       ],
       cta: { label: "Télécharger la mise à jour", href: `${SITE_URL}/compte/plugins` },
     });

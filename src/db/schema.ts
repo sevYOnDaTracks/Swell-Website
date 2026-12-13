@@ -214,6 +214,10 @@ export const product = sqliteTable(
     trialDays: integer("trial_days"),
     // VST : version des installateurs en ligne ("1.0.2"). Swell Audio Desktop la compare à la version installée.
     version: text("version"),
+    // VST : nouveautés de cette version (une par ligne), montrées dans Swell Audio Desktop avec la mise à jour.
+    versionNotes: text("version_notes"),
+    // VST : date de mise en ligne de la version ci-dessus (mise à jour quand la version change).
+    versionDate: integer("version_date", { mode: "timestamp_ms" }),
     // VST : nom du bundle installé ("Swell Chain" pour Swell Chain.vst3), pour reconnaître le plugin sur l'ordinateur.
     bundleName: text("bundle_name"),
     ...timestamps,

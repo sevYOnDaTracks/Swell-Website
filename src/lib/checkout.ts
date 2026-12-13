@@ -94,6 +94,7 @@ export async function placeOrder(
   // Une remise de 100 % ne demande aucun paiement : la commande est validée tout de suite.
   const coveredByPromo = total === 0;
   const open = !!getPaymentOptions()[method];
+  if (!coveredByPromo && !method) return { error: t("Choisis un moyen de paiement.", "Choose a payment method.") };
   if (!coveredByPromo && !open) return { error: t("Ce moyen de paiement n'est pas encore ouvert.", "This payment method isn't open yet.") };
 
   const payment = await orderPayment(user.id, method, payable.map((p) => p.priceCents), promo && "code" in promo ? promo : null);

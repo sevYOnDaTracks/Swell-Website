@@ -57,7 +57,8 @@ export function detectPrefs(h: { acceptLanguage?: string | null; userAgent?: str
   currency: Currency;
 } {
   const accept = (h.acceptLanguage ?? "").trim();
-  if (!accept || BOT.test(h.userAgent ?? "")) return { lang: "fr", currency: "EUR" };
+  // « * » (Swell Audio Desktop avant 0.2.5, outils en ligne de commande) ne dit aucune langue : français.
+  if (!accept || accept.startsWith("*") || BOT.test(h.userAgent ?? "")) return { lang: "fr", currency: "EUR" };
 
   // Langue préférée (première de la liste) et pays : en-tête pays du serveur s'il existe, sinon la région (en-GB → GB).
   const first = accept.split(",")[0].trim().split(";")[0];

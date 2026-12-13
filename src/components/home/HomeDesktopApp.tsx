@@ -25,9 +25,10 @@ export async function HomeDesktopApp() {
           <p className="text-xs font-medium tracking-[0.22em] text-muted uppercase">
             {L("Nouveau · Swell Audio Desktop", "New · Swell Audio Desktop")}
           </p>
-          <h2 className="mt-4 font-condensed text-[clamp(3.75rem,8vw,7.5rem)] leading-[0.9] tracking-tight text-balance uppercase">
+          {/* Premier titre de l'accueil : le h1 de la page (la bannière de campagne, en dessous, est un h2). */}
+          <h1 className="mt-4 font-condensed text-[clamp(3.75rem,8vw,7.5rem)] leading-[0.9] tracking-tight text-balance uppercase">
             {L("Tous tes plugins installés en un clic", "All your plugins installed in one click")}
-          </h2>
+          </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg text-foreground/80 lg:mx-0">
             {L(
               "L'app gratuite pour Mac et Windows : installation, mises à jour automatiques, licences, modes d'emploi et boutique, au même endroit.",

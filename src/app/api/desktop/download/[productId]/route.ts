@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { product } from "@/db/schema";
-import { DESKTOP_TYPES, desktopUser } from "@/lib/desktop";
+import { DESKTOP_TYPES, desktopUser, installerVersion } from "@/lib/desktop";
 import { hasActiveTrial } from "@/lib/licenses";
 import { hasPurchased } from "@/lib/orders";
 import { openPrivateFile } from "@/lib/private-storage";
@@ -48,7 +48,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/desktop/down
       "Content-Type": "application/octet-stream",
       "Content-Length": String(file.size),
       "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(choice!.name ?? choice!.file!)}`,
-      "X-Swell-Version": row.version ?? "",
+      "X-Swell-Version": (isPlugin && (os === "mac" || os === "win") ? installerVersion(row, os) : row.version) ?? "",
       "Cache-Control": "private, no-store",
     },
   });
