@@ -1,18 +1,19 @@
 import { Navbar } from "@/components/landing/Navbar";
-import { Shop } from "@/components/landing/Shop";
 import { Faq } from "@/components/landing/Faq";
 import { Footer } from "@/components/landing/Footer";
+import { T } from "@/components/i18n/Prefs";
 import { shopFaq } from "@/lib/content";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { CampaignHero } from "./CampaignHero";
 import { HomeDesktopApp } from "./HomeDesktopApp";
+import { HomeFacts } from "./HomeFacts";
 import { HomeHero } from "./HomeHero";
+import { HomePlugins } from "./HomePlugins";
 import { HomeSubscriptions } from "./HomeSubscriptions";
-import { NewReleases } from "./NewReleases";
 
 /**
- * Accueil de swell-audio.fr : l'app Swell Audio Desktop en premier, bannière promo, bandeau campagne, annonces en grand (Admin → Accueil),
- * nouveautés, abonnements, puis la boutique et la FAQ.
+ * Accueil de swell-audio.fr : les annonces en grand (Admin → Accueil), les faits en bref, la bannière promo,
+ * les plugins à écouter, les abonnements, l'app Swell Audio Desktop, puis la FAQ.
  */
 export function ShopHome() {
   return (
@@ -20,12 +21,15 @@ export function ShopHome() {
       <AnnouncementBar />
       <Navbar site="shop" />
       <main className="flex-1">
-        <HomeDesktopApp />
-        <CampaignHero />
+        <h1 className="sr-only">
+          <T fr="Swell Audio — plugins VST3 et AU pour beatmakers" en="Swell Audio — VST3 and AU plugins for beatmakers" />
+        </h1>
         <HomeHero />
-        <NewReleases />
+        <HomeFacts />
+        <CampaignHero />
+        <HomePlugins />
         <HomeSubscriptions />
-        <Shop />
+        <HomeDesktopApp />
         <Faq items={shopFaq} />
       </main>
       <Footer site="shop" />

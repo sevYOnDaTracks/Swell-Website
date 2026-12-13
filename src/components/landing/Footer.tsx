@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { T } from "@/components/i18n/Prefs";
 import { PrefsSwitcher } from "@/components/i18n/PrefsSwitcher";
-import { navLinksBySite } from "@/lib/content";
+import { footerLinksBySite } from "@/lib/content";
 import type { Site } from "@/lib/sites";
 import { Logo } from "./Logo";
 
@@ -35,7 +35,7 @@ const legalLinks = [
 ];
 
 export function Footer({ site = "shop" }: { site?: Site }) {
-  const navLinks = navLinksBySite[site];
+  const navLinks = footerLinksBySite[site];
   return (
     <footer className="border-t border-white/5 py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-6">
@@ -49,7 +49,7 @@ export function Footer({ site = "shop" }: { site?: Site }) {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted">© 2026 Swell</p>
+        <p className="text-xs text-muted">© 2026 Swell Audio</p>
       </div>
       <div className="mx-auto mt-6 flex max-w-6xl flex-col-reverse items-center gap-4 px-4 sm:flex-row sm:justify-between sm:px-6">
         {/* Langue et devise : boutique seulement (le site mix reste en français). */}

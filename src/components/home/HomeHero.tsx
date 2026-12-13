@@ -21,10 +21,15 @@ export async function HomeHero() {
   const saleEnd = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
   const products = allProducts.map((p) => localizedProduct(p, lang));
   const byId = new Map(products.map((p) => [p.id, p]));
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  // Le produit d'une annonce : celui choisi dans l'admin, sinon celui de son lien (/boutique/<slug>).
+  const productOf = (productId: string | null | undefined, href: string) =>
+    (productId ? byId.get(productId) : undefined) ?? bySlug.get(href.match(/^\/boutique\/([^/?#]+)/)?.[1] ?? "");
+  const previewOf = (p: (typeof products)[number] | undefined) => (p?.previewFile ? { src: mediaUrl(p.previewFile), label: p.name } : null);
   const plugins = products.filter((p) => p.type === "vst" && p.coverFile);
 
   let slides: HeroSlide[] = home.slides.map((s) => {
-    const p = s.productId ? byId.get(s.productId) : undefined;
+    const p = productOf(s.productId, s.href);
     const productImage = p?.coverFile ? mediaUrl(p.coverFile) : null;
     return {
       id: s.id,
@@ -35,6 +40,7 @@ export async function HomeHero() {
       href: s.href,
       mode: s.imageFile ? "background" : productImage ? "product" : "mosaic",
       images: s.imageFile ? [mediaUrl(s.imageFile)] : productImage ? [productImage] : plugins.slice(0, 4).map((x) => mediaUrl(x.coverFile!)),
+      preview: previewOf(p),
     };
   });
 
@@ -50,6 +56,7 @@ export async function HomeHero() {
         href: productPath(latest),
         mode: "product",
         images: [mediaUrl(latest.coverFile!)],
+        preview: previewOf(latest),
       });
     }
     const formulas = visibleFormulas(sub);
@@ -82,6 +89,7 @@ export async function HomeHero() {
         href: productPath(p),
         mode: "product",
         images: [mediaUrl(p.coverFile!)],
+        preview: previewOf(p),
       });
     }
   }

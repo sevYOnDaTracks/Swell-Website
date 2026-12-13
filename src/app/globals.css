@@ -84,72 +84,7 @@ body {
   animation: hero-progress linear forwards;
 }
 
-/* Premier écran de l'accueil (l'app) : ondes qui défilent, halos qui dérivent, app qui flotte. */
-@keyframes hero-wave-slide {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-.hero-wave {
-  animation: hero-wave-slide 30s linear infinite;
-}
-
-.hero-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 70% 60% at 60% 45%, #000 20%, transparent 75%);
-}
-
-@keyframes hero-drift-a {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(8vw, 6vh) scale(1.15); }
-}
-
-@keyframes hero-drift-b {
-  0%, 100% { transform: translate(0, 0) scale(1.1); }
-  50% { transform: translate(-10vw, -4vh) scale(0.9); }
-}
-
-.hero-orb {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(80px);
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 70%);
-}
-
-.hero-orb-a { top: -10%; left: 45%; width: 46vw; height: 46vw; animation: hero-drift-a 22s ease-in-out infinite; }
-.hero-orb-b { bottom: -20%; left: -10%; width: 38vw; height: 38vw; animation: hero-drift-b 28s ease-in-out infinite; }
-.hero-orb-c { top: 30%; right: -15%; width: 30vw; height: 30vw; opacity: 0.7; animation: hero-drift-a 34s ease-in-out infinite reverse; }
-
-@keyframes hero-float {
-  0%, 100% { transform: translateY(0) rotate(-0.4deg); }
-  50% { transform: translateY(-12px) rotate(0.4deg); }
-}
-
-.hero-float {
-  animation: hero-float 9s ease-in-out infinite;
-}
-
-/* Un plugin « s'installe » en boucle dans l'app dessinée. */
-@keyframes hero-install {
-  0%, 12% { width: 0; }
-  70%, 100% { width: 100%; }
-}
-
-@keyframes hero-install-done {
-  0%, 74% { opacity: 0; }
-  78%, 96% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-.hero-install-bar { animation: hero-install 6s ease-in-out infinite; }
-.hero-install-done { animation: hero-install-done 6s linear infinite; }
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-wave, .hero-orb, .hero-float, .hero-install-bar, .hero-install-done { animation: none; }
-  .hero-install-done { opacity: 0; }
   .covers-scroll { animation: none; }
   .hero-progress { animation: none; width: 100%; }
   .wave-bar { animation: none; }

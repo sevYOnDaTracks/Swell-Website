@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "@/components/i18n/Prefs";
+import { PreviewButton } from "@/components/shop/PreviewButton";
 
 export type HeroSlide = {
   id: string;
@@ -17,6 +18,8 @@ export type HeroSlide = {
   // "mosaic" : quatre visuels à droite.
   mode: "background" | "product" | "mosaic";
   images: string[];
+  // Extrait audio du produit de l'annonce : un bouton lecture à côté des boutons.
+  preview?: { src: string; label: string } | null;
 };
 
 const DELAY = 7000;
@@ -84,9 +87,15 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               <div className="mx-auto grid grid-cols-1 h-full w-full max-w-6xl items-center gap-10 px-4 pt-10 pb-28 sm:px-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14 lg:py-0">
                 <div className="max-w-xl">
                   {s.badge && <p className="inline-flex rounded-full bg-primary px-3 py-1 text-sm font-semibold text-black">{s.badge}</p>}
-                  <h2 className="mt-5 font-condensed text-6xl leading-[0.92] tracking-tight text-balance uppercase sm:text-7xl lg:text-[6rem]">{s.title}</h2>
+                  <h2 className="mt-5 font-condensed text-6xl leading-[0.92] tracking-tight text-balance uppercase sm:text-7xl lg:text-[5.5rem]">{s.title}</h2>
                   {s.text && <p className="mt-6 max-w-lg text-lg leading-relaxed text-foreground/85">{s.text}</p>}
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    {s.preview && (
+                      <span className="flex items-center gap-3 sm:mr-2">
+                        <PreviewButton src={s.preview.src} label={s.preview.label} size="lg" />
+                        <span className="text-sm text-foreground/80 sm:hidden">{t("Écouter", "Listen")}</span>
+                      </span>
+                    )}
                     <Cta href={s.href} primary>
                       {s.ctaLabel} <ArrowRight size={18} />
                     </Cta>
