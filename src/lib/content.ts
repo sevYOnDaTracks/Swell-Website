@@ -112,6 +112,12 @@ export const subscriptionFaq: FaqItem[] = [
 // FAQ de la boutique (swell-audio.fr).
 export const shopFaq: FaqItem[] = [
   {
+    q: "C'est quoi Swell Audio Desktop ?",
+    a: "L'app gratuite pour Mac et Windows qui installe tes plugins en un clic, te prévient quand une nouvelle version sort (avec ce qui change), gère tes licences et tes ordinateurs, et donne accès à la boutique et aux modes d'emploi. Télécharge-la sur swell-audio.fr/app.",
+    qEn: "What is Swell Audio Desktop?",
+    aEn: "The free app for Mac and Windows that installs your plugins in one click, tells you when a new version is out (and what changed), manages your licences and computers, and gives you the shop and the manuals. Download it at swell-audio.fr/app.",
+  },
+  {
     q: "Comment j'active un plugin ?",
     a: "Après l'achat, ta clé de licence est dans ton espace et dans l'email de confirmation. Colle-la dans le plugin au premier lancement : internet n'est nécessaire qu'une fois, ensuite il marche hors ligne.",
     qEn: "How do I activate a plugin?",
@@ -119,9 +125,9 @@ export const shopFaq: FaqItem[] = [
   },
   {
     q: "Sur combien d'ordinateurs ?",
-    a: "Une licence s'active sur 3 ordinateurs. Pour changer de machine, retire l'ancienne depuis ton espace.",
+    a: "Une licence s'active sur 3 ordinateurs. Pour changer de machine, retire l'ancienne depuis ton espace ou depuis l'onglet Licences de Swell Audio Desktop.",
     qEn: "On how many computers?",
-    aEn: "A licence activates on 3 computers. To switch machines, remove the old one from your account.",
+    aEn: "A licence activates on 3 computers. To switch machines, remove the old one from your account or from the Licences tab of Swell Audio Desktop.",
   },
   {
     q: "Je peux essayer avant d'acheter ?",

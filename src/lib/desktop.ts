@@ -70,6 +70,18 @@ const INSTALLER_NAME = /^(.+?)-(\d+(?:\.\d+){1,3})-(?:Mac|Windows|Win)\.(?:zip|p
 const fromInstaller = (names: (string | null)[]) =>
   names.map((n) => (n ? INSTALLER_NAME.exec(n) : null)).find((m) => m) ?? null;
 
+/**
+ * Version d'un installateur : celle de son nom de fichier s'il en porte une (le Mac et Windows peuvent
+ * avoir chacun la leur), sinon la version du produit, sinon celle d'un des installateurs.
+ */
+export function installerVersion(
+  p: { version: string | null; installerMacName: string | null; installerWinName: string | null },
+  os: "mac" | "win",
+) {
+  const own = INSTALLER_NAME.exec((os === "mac" ? p.installerMacName : p.installerWinName) ?? "")?.[2];
+  return own ?? p.version ?? fromInstaller([p.installerMacName, p.installerWinName])?.[2] ?? null;
+}
+
 export type DesktopAccess = "owned" | "subscription" | "trial" | null;
 
 /**
@@ -149,8 +161,9 @@ export async function getDesktopLibrary(account: { id: string; role: string } | 
         buyable: !!p.downloadFile,
         trialDays: p.trialDays,
         installers: {
-          mac: p.installerMacFile ? { size: p.installerMacSize, name: p.installerMacName } : null,
-          win: p.installerWinFile ? { size: p.installerWinSize, name: p.installerWinName } : null,
+          // Chaque système a sa version : l'app compare la sienne (pas de mise à jour sans fin si Windows a du retard).
+          mac: p.installerMacFile ? { size: p.installerMacSize, name: p.installerMacName, version: installerVersion(p, "mac") } : null,
+          win: p.installerWinFile ? { size: p.installerWinSize, name: p.installerWinName, version: installerVersion(p, "win") } : null,
         },
         access,
         accessEndsAt: (access === "subscription" ? subscription.get(p.id) : access === "trial" ? trials.get(p.id) : null)?.toISOString() ?? null,
@@ -215,9 +228,16 @@ export async function getDesktopLicenses(userId: string) {
   ]);
   const coverOf = new Map(covers.map((c) => [c.id, c.coverFile]));
   const now = Date.now();
+  // Clé d'abonnement : valable jusqu'à la fin de l'accès des formules qui comprennent le plugin
+  // (même règle que la vérification du plugin), donc expirée quand l'abonnement est fini.
+  const subscriptionEnd = (productId: string | null) => {
+    const ends = sub.formulas.filter((f) => f.formula && productId && formulaIncludes(f.formula, productId)).map((f) => f.accessEndsAt.getTime());
+    return ends.length ? new Date(Math.max(...ends)) : null;
+  };
   return {
     licenses: licenses.map((l) => {
       const cover = l.productId ? coverOf.get(l.productId) : null;
+      const subEnd = l.viaSubscription ? subscriptionEnd(l.productId) : null;
       return {
         id: l.id,
         key: l.key,
@@ -227,7 +247,9 @@ export async function getDesktopLicenses(userId: string) {
         coverUrl: cover ? SHOP_URL + mediaUrl(cover) : null,
         kind: l.viaSubscription ? "subscription" : l.trialEndsAt ? "trial" : "purchase",
         trialEndsAt: l.trialEndsAt?.toISOString() ?? null,
-        expired: !!l.trialEndsAt && !l.viaSubscription && l.trialEndsAt.getTime() <= now,
+        expired: l.viaSubscription ? !subEnd || subEnd.getTime() <= now : !!l.trialEndsAt && l.trialEndsAt.getTime() <= now,
+        // Fin de validité : fin de l'essai, ou de l'abonnement pour une clé d'abonnement.
+        accessEndsAt: (l.viaSubscription ? subEnd : l.trialEndsAt)?.toISOString() ?? null,
         revoked: !!l.revokedAt,
         maxActivations: l.maxActivations,
         activations: l.activations.map((a) => ({

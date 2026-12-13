@@ -57,9 +57,9 @@ export async function CampaignHero() {
 
       <div className="mx-auto flex min-h-[600px] max-w-5xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:min-h-[calc(100svh-4rem)]">
         {c.subtitle && <p className="rounded-full bg-primary px-3.5 py-1 text-sm font-semibold text-black">{c.subtitle}</p>}
-        <h1 className={`font-condensed text-[clamp(4.5rem,12vw,9rem)] leading-[0.88] tracking-tight text-balance uppercase ${c.subtitle ? "mt-6" : ""}`}>
+        <h2 className={`font-condensed text-[clamp(4.5rem,12vw,9rem)] leading-[0.88] tracking-tight text-balance uppercase ${c.subtitle ? "mt-6" : ""}`}>
           {c.title}
-        </h1>
+        </h2>
 
         {(c.lead || c.price) && (
           <div className="mt-8 border-t border-white/15 pt-8">
