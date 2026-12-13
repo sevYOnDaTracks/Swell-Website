@@ -25,8 +25,8 @@ export async function HomeDesktopApp() {
           <p className="text-xs font-medium tracking-[0.22em] text-muted uppercase">
             {L("Nouveau · Swell Audio Desktop", "New · Swell Audio Desktop")}
           </p>
-          <h2 className="mt-4 font-condensed text-[clamp(3.75rem,8vw,7.5rem)] leading-[0.88] tracking-tight text-balance uppercase">
-            {L("Tous tes plugins, installés en un clic", "All your plugins, installed in one click")}
+          <h2 className="mt-4 font-condensed text-[clamp(3.75rem,8vw,7.5rem)] leading-[0.9] tracking-tight text-balance uppercase">
+            {L("Tous tes plugins installés en un clic", "All your plugins installed in one click")}
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-lg text-foreground/80 lg:mx-0">
             {L(
