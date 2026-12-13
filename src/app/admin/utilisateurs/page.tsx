@@ -1,14 +1,15 @@
 import { Suspense } from "react";
-import { asc, count, desc, eq } from "drizzle-orm";
+import { asc, count, desc, eq, isNull } from "drizzle-orm";
 import { UsersManager } from "@/components/admin/UsersManager";
 import { DashboardShell, DashboardSkeleton } from "@/components/dashboard/DashboardShell";
 import { db } from "@/db";
-import { booking, product, shopOrder, shopOrderItem, user } from "@/db/schema";
+import { booking, desktopToken, product, shopOrder, shopOrderItem, user } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata = { title: "Utilisateurs — Swell" };
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 
 export default function UsersPage() {
   return (
@@ -20,7 +21,7 @@ export default function UsersPage() {
 
 async function UsersContent() {
   const admin = await requireAdmin();
-  const [users, orders, bookings, products, owned] = await Promise.all([
+  const [users, orders, bookings, products, owned, appTokens] = await Promise.all([
     db.select().from(user).orderBy(desc(user.createdAt)),
     db.select({ userId: shopOrder.userId, total: count() }).from(shopOrder).groupBy(shopOrder.userId),
     db.select({ userId: booking.userId, total: count() }).from(booking).groupBy(booking.userId),
@@ -31,7 +32,20 @@ async function UsersContent() {
       .from(shopOrderItem)
       .innerJoin(shopOrder, eq(shopOrderItem.orderId, shopOrder.id))
       .where(eq(shopOrder.status, "paid")),
+    // Comptes connectés à l'app Swell Audio (un jeton par ordinateur, tant qu'il n'est pas révoqué).
+    db
+      .select({ userId: desktopToken.userId, deviceName: desktopToken.deviceName, lastUsedAt: desktopToken.lastUsedAt, createdAt: desktopToken.createdAt })
+      .from(desktopToken)
+      .where(isNull(desktopToken.revokedAt)),
   ]);
+  const appBy = new Map<string, { devices: string[]; last: Date }>();
+  for (const t of appTokens) {
+    const seen = t.lastUsedAt ?? t.createdAt;
+    const entry = appBy.get(t.userId) ?? { devices: [], last: seen };
+    if (t.deviceName && !entry.devices.includes(t.deviceName)) entry.devices.push(t.deviceName);
+    if (seen > entry.last) entry.last = seen;
+    appBy.set(t.userId, entry);
+  }
   const ownedBy = new Map<string, string[]>();
   for (const o of owned) {
     if (o.productId) ownedBy.set(o.userId, [...(ownedBy.get(o.userId) ?? []), o.productId]);
@@ -57,6 +71,7 @@ async function UsersContent() {
           orders: ordersBy.get(u.id) ?? 0,
           bookings: bookingsBy.get(u.id) ?? 0,
           ownedProductIds: ownedBy.get(u.id) ?? [],
+          app: appBy.has(u.id) ? { devices: appBy.get(u.id)!.devices, lastUsedLabel: dateTimeFormat.format(appBy.get(u.id)!.last) } : null,
         }))}
       />
     </DashboardShell>

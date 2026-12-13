@@ -21,6 +21,8 @@ export type AdminUser = {
   orders: number;
   bookings: number;
   ownedProductIds: string[];
+  /** Connecté à l'app Swell Audio : ses ordinateurs et sa dernière utilisation ; null s'il ne l'a pas. */
+  app: { devices: string[]; lastUsedLabel: string } | null;
 };
 
 export type GiftableProduct = { id: string; name: string; type: string; published: boolean };
@@ -50,6 +52,8 @@ export function UsersManager({ users, currentUserId, products }: { users: AdminU
     if (filter === "admin") return u.role === "admin";
     if (filter === "disabled") return u.banned;
     if (filter === "unverified") return !u.emailVerified;
+    if (filter === "app") return !!u.app;
+    if (filter === "noapp") return !u.app;
     return true;
   });
   // 20 comptes par page ; la recherche et le filtre ramènent à la première page.
@@ -97,6 +101,8 @@ export function UsersManager({ users, currentUserId, products }: { users: AdminU
             <option value="admin">Admins</option>
             <option value="disabled">Désactivés</option>
             <option value="unverified">Email non confirmé</option>
+            <option value="app">Ont l&apos;app ({users.filter((u) => u.app).length})</option>
+            <option value="noapp">N&apos;ont pas l&apos;app</option>
           </select>
         </label>
         <button
@@ -177,6 +183,7 @@ export function UsersManager({ users, currentUserId, products }: { users: AdminU
                     </span>
                     {u.banned && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-normal text-red-300">Désactivé</span>}
                     {!u.emailVerified && <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs font-normal text-muted">Email non confirmé</span>}
+                    {u.app && <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-normal text-foreground">App</span>}
                   </p>
                   <p className="truncate text-sm text-muted">{u.email}</p>
                   {u.phone && (
@@ -187,6 +194,11 @@ export function UsersManager({ users, currentUserId, products }: { users: AdminU
                   <p className="text-xs text-muted">
                     Inscrit le {u.createdLabel} · {u.orders} commande{u.orders > 1 ? "s" : ""} · {u.bookings} réservation{u.bookings > 1 ? "s" : ""}
                   </p>
+                  {u.app && (
+                    <p className="text-xs text-muted">
+                      App Swell Audio{u.app.devices.length ? ` sur ${u.app.devices.join(", ")}` : ""} · dernière utilisation le {u.app.lastUsedLabel}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center">
                   <button
