@@ -9,6 +9,7 @@ import { sendEmail, SITE_URL } from "@/lib/email";
 import { makeT, type Translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { sendOrderEmails } from "@/lib/order-emails";
+import { sendTrialStartedEmail } from "@/lib/trial-email";
 import { getPaymentOptions, newOrderReference } from "@/lib/orders";
 import type { PayMethod } from "@/lib/payments";
 import { resolvePromo } from "@/lib/promos";
@@ -37,7 +38,6 @@ import {
 } from "@/lib/subscriptions";
 
 const MAX_PENDING_ORDERS = 5;
-const longDate = (lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
 type Gate = { needsAccount: true } | { needsVerification: true } | { error: string };
 
@@ -52,27 +52,7 @@ export async function startAllAccessTrial(): Promise<{ ok: true } | Gate> {
 
   const settings = await getSubscriptionSettings();
   const lang = await getLang();
-  const t = makeT(lang);
-  const until = longDate(lang).format(result.endsAt);
-  after(() =>
-    sendEmail({
-      to: user.email,
-      subject: t(`Ton essai ${result.formula.name} commence 🎧`, `Your ${result.formula.name} trial starts now 🎧`),
-      title: t(`${settings.trialDays} jours pour essayer ${result.formula.name}`, `${settings.trialDays} days to try ${result.formula.name}`),
-      paragraphs: [
-        t(`Ton essai est actif jusqu'au ${until}.`, `Your trial is active until ${until}.`),
-        t(
-          "Les plugins de la formule sont dans ton espace, chacun avec sa clé de licence : télécharge ceux que tu veux, puis colle la clé au premier lancement.",
-          "The plan's plugins are in your account, each with its licence key: download the ones you want, then paste the key on first launch.",
-        ),
-        t(
-          "Pour continuer après l'essai, prends un pass d'un mois ou d'un an : les mêmes clés continuent de marcher, rien à réinstaller.",
-          "To keep going after the trial, get a one-month or one-year pass: the same keys keep working, nothing to reinstall.",
-        ),
-      ],
-      cta: { label: t("Ouvrir mon espace", "Open my account"), href: `${SITE_URL}/compte/plugins` },
-    }),
-  );
+  after(() => sendTrialStartedEmail(user.email, result.formula, result.endsAt, settings.trialDays, lang));
   refresh();
   return { ok: true };
 }
