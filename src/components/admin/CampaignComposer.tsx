@@ -73,7 +73,7 @@ export function CampaignComposer({ audiences }: { audiences: AudienceOption[] })
         <label className="block text-sm">
           <span className="font-medium">Message</span>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className={`${field} resize-y`} />
-          <span className="mt-1 block text-xs text-muted">Une ligne vide sépare les paragraphes. {"{prenom}"} est remplacé par le prénom de chaque destinataire.</span>
+          <span className="mt-1 block text-xs text-muted">Une ligne vide sépare les paragraphes. {"{prenom}"} est remplacé par le prénom de chaque destinataire. Un paragraphe fait seulement du lien d&apos;une image (/media/….png) l&apos;affiche dans l&apos;email.</span>
         </label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
           <label className="block text-sm">
