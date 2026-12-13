@@ -17,6 +17,8 @@ export type ShopFilters = {
   max?: number;
   platform?: "windows" | "mac";
   sort?: "recent" | "price-asc" | "price-desc";
+  /** Seulement les produits en promo (prix barré). */
+  sale?: boolean;
 };
 
 /**
@@ -56,6 +58,7 @@ export async function getShopProducts(filters: ShopFilters) {
       (!filters.genre || p.genres.includes(filters.genre)) &&
       (filters.max === undefined || p.priceCents <= filters.max * 100) &&
       (!filters.platform || p.platforms.includes(filters.platform)) &&
+      (!filters.sale || p.compareAtCents != null) &&
       (!q || `${p.name} ${p.shortDescription} ${p.shortDescriptionEn ?? ""} ${p.genres.join(" ")}`.toLowerCase().includes(q)),
   );
 
@@ -65,7 +68,8 @@ export async function getShopProducts(filters: ShopFilters) {
   const genres = [...new Set(all.flatMap((p) => p.genres))].sort((a, b) => a.localeCompare(b, "fr"));
   const types = productTypes.filter((t) => all.some((p) => p.type === t));
   const hasPlatforms = all.some((p) => p.platforms.length > 0);
-  return { items, genres, types, hasPlatforms, total: all.length };
+  const hasSales = all.some((p) => p.compareAtCents != null);
+  return { items, genres, types, hasPlatforms, hasSales, total: all.length };
 }
 
 export async function getProductBySlug(slug: string) {
@@ -115,6 +119,7 @@ export function parseFilters(params: Record<string, string | string[] | undefine
     max: max !== undefined && /^\d+$/.test(max) ? Number(max) : undefined,
     platform: platform === "windows" || platform === "mac" ? platform : undefined,
     sort: sort === "price-asc" || sort === "price-desc" ? sort : "recent",
+    sale: get("promo") === "1" || undefined,
   };
 }
 

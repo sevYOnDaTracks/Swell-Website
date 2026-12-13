@@ -93,3 +93,65 @@ export async function notifyProductUpdate(productId: string, opts: Options = {})
   }
   return { ...result, skipped: false };
 }
+
+/**
+ * Plusieurs produits mis à jour d'un coup : UN seul mail par adresse, qui liste tous ses produits mis à jour
+ * (au lieu d'un mail par produit). Chaque produit n'est annoncé qu'une fois par version, comme notifyProductUpdate.
+ */
+export async function notifyProductUpdates(productIds: string[], opts: { dryRun?: boolean; intro?: string } = {}) {
+  type Entry = { name: string; version: string; notes: string[] };
+  const perEmail = new Map<string, { name: string; items: Entry[] }>();
+  const products: { product: string; version: string; recipients: number; skipped: boolean }[] = [];
+
+  for (const id of productIds) {
+    const [p] = await db.select().from(product).where(eq(product.id, id));
+    if (!p) continue;
+    const version = currentVersionLabel(p);
+    if (!version) continue;
+    const [last] = await db.select().from(setting).where(eq(setting.key, noticeKey(p.id)));
+    if (last?.value === version) {
+      products.push({ product: p.name, version, recipients: 0, skipped: true });
+      continue;
+    }
+    const recipients = await getUpdateRecipients(p.id);
+    products.push({ product: p.name, version, recipients: recipients.length, skipped: false });
+    const notes = (p.versionNotes ?? "")
+      .split("\n")
+      .map((l) => l.replace(/^\s*[-•*–]\s*/, "").trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    for (const r of recipients) {
+      const key = r.email.trim().toLowerCase();
+      const entry = perEmail.get(key) ?? { name: r.name, items: [] };
+      entry.items.push({ name: p.name, version: p.version ?? version, notes });
+      perEmail.set(key, entry);
+    }
+    if (!opts.dryRun)
+      await db
+        .insert(setting)
+        .values({ key: noticeKey(p.id), value: version })
+        .onConflictDoUpdate({ target: setting.key, set: { value: version } });
+  }
+
+  if (opts.dryRun) return { products, emails: perEmail.size, dryRun: true };
+
+  let i = 0;
+  for (const [email, { name, items }] of perEmail) {
+    if (i++ > 0) await new Promise((res) => setTimeout(res, SEND_GAP_MS));
+    const firstName = name.trim().split(/\s+/)[0] || "";
+    const one = items.length === 1;
+    await sendEmail({
+      to: email,
+      subject: one ? `Mise à jour disponible : ${items[0].name}` : `${items.length} de tes plugins Swell sont mis à jour`,
+      title: one ? `${items[0].name} a été mis à jour` : "Tes plugins Swell sont mis à jour",
+      paragraphs: [
+        `Salut ${firstName},`,
+        ...(opts.intro ? [opts.intro] : []),
+        ...items.flatMap((it) => [`${it.name} ${it.version}`, ...it.notes.map((n) => `• ${n}`)]),
+        "Avec l'app Swell Audio, tout s'installe en un clic (onglet Mises à jour). Sinon, télécharge-les depuis ton espace et installe-les par-dessus les anciennes. Tes licences restent valables.",
+      ],
+      cta: { label: "Voir mes plugins", href: `${SITE_URL}/compte/plugins` },
+    }).catch((e) => console.error("[mise à jour] mail non envoyé", email, e));
+  }
+  return { products, emails: perEmail.size, dryRun: false };
+}

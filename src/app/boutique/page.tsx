@@ -57,7 +57,7 @@ export default function ShopPage({ searchParams }: PageProps<"/boutique">) {
 
 async function ShopResults({ searchParams }: Pick<PageProps<"/boutique">, "searchParams">) {
   const filters = parseFilters(await searchParams);
-  const [{ items, genres, types, hasPlatforms, total }, { lang }] = await Promise.all([getShopProducts(filters), getPrefs()]);
+  const [{ items, genres, types, hasPlatforms, hasSales, total }, { lang }] = await Promise.all([getShopProducts(filters), getPrefs()]);
   const t = makeT(lang);
 
   if (total === 0) {
@@ -72,7 +72,7 @@ async function ShopResults({ searchParams }: Pick<PageProps<"/boutique">, "searc
 
   return (
     <>
-      <ShopFilters filters={filters} types={types} genres={genres} showPlatform={hasPlatforms} />
+      <ShopFilters filters={filters} types={types} genres={genres} showPlatform={hasPlatforms} showSale={hasSales} />
       <p className="mt-6 text-sm text-muted">
         {items.length} {t("produit", "product")}
         {items.length > 1 ? "s" : ""}

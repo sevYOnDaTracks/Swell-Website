@@ -74,7 +74,14 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  // Filtres rapides : type de produit, prix maximum, promo.
+  const [type, setType] = useState("");
+  const [max, setMax] = useState<number | null>(null);
+  const [sale, setSale] = useState(false);
   const listHref = site === "mix" ? "/instrumentales" : "/boutique";
+  const types = useMemo(() => [...new Set((items ?? []).map((p) => p.type))], [items]);
+  const hasSales = useMemo(() => (items ?? []).some((p) => p.compareAtCents != null), [items]);
+  const filtering = Boolean(type || max !== null || sale);
 
   useEffect(() => {
     input.current?.focus();
@@ -90,10 +97,13 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
 
   const results = useMemo(() => {
     if (!items) return [];
+    const pool = items.filter(
+      (p) => (!type || p.type === type) && (max === null || p.priceCents <= max * 100) && (!sale || p.compareAtCents != null),
+    );
     const q = normalize(query.trim());
-    if (!q) return items.slice(0, 6);
+    if (!q) return pool.slice(0, filtering ? 8 : 6);
     const words = q.split(/\s+/);
-    return items
+    return pool
       .map((p) => {
         const name = normalize(p.name);
         const hay = normalize(`${p.name} ${p.shortDescription} ${p.genres.join(" ")} ${typeLabel(p.type, lang)}`);
@@ -106,13 +116,31 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
       .sort((a, b) => a.score - b.score)
       .slice(0, 8)
       .map((r) => r.p);
-  }, [items, query, lang]);
+  }, [items, query, lang, type, max, sale, filtering]);
 
   const go = (href: string) => {
     onClose();
     router.push(href);
   };
-  const seeAll = () => go(query.trim() ? `${listHref}?q=${encodeURIComponent(query.trim())}` : listHref);
+  const seeAll = () => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (site !== "mix") {
+      if (type) params.set("type", type);
+      if (max !== null) params.set("max", String(max));
+      if (sale) params.set("promo", "1");
+    }
+    const qs = params.toString();
+    go(qs ? `${listHref}?${qs}` : listHref);
+  };
+  const chip = (on: boolean) =>
+    `shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${on ? "border-white bg-white text-black" : "border-white/10 text-muted hover:border-white/30 hover:text-foreground"}`;
+  const prices = [
+    { v: 0, label: t("Gratuit", "Free") },
+    { v: 10, label: t("Moins de 10 €", "Under €10") },
+    { v: 20, label: t("Moins de 20 €", "Under €20") },
+    { v: 50, label: t("Moins de 50 €", "Under €50") },
+  ];
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Escape") onClose();
@@ -158,16 +186,48 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
           </button>
         </div>
 
+        {items && items.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto border-b border-white/10 px-4 py-2.5 [scrollbar-width:none]" role="group" aria-label={t("Filtres", "Filters")}>
+            {site !== "mix" && types.length > 1 && (
+              <>
+                <button type="button" aria-pressed={!type} className={chip(!type)} onClick={() => (setType(""), setActive(0))}>
+                  {t("Tout", "All")}
+                </button>
+                {types.map((ty) => (
+                  <button key={ty} type="button" aria-pressed={type === ty} className={chip(type === ty)} onClick={() => (setType(type === ty ? "" : ty), setActive(0))}>
+                    {typeLabel(ty, lang)}
+                  </button>
+                ))}
+                <span className="mx-1 w-px shrink-0 bg-white/10" aria-hidden />
+              </>
+            )}
+            {prices.map((o) => (
+              <button key={o.v} type="button" aria-pressed={max === o.v} className={chip(max === o.v)} onClick={() => (setMax(max === o.v ? null : o.v), setActive(0))}>
+                {o.label}
+              </button>
+            ))}
+            {hasSales && (
+              <button type="button" aria-pressed={sale} className={chip(sale)} onClick={() => (setSale(!sale), setActive(0))}>
+                {t("En promo", "On sale")}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {items === null ? (
             <p className="flex items-center justify-center gap-2 py-10 text-sm text-muted">
               <Loader2 size={16} className="animate-spin" /> {t("Chargement", "Loading")}
             </p>
           ) : results.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted">{t(`Rien ne correspond à « ${query.trim()} ».`, `Nothing matches “${query.trim()}”.`)}</p>
+            <p className="py-10 text-center text-sm text-muted">
+              {query.trim()
+                ? t(`Rien ne correspond à « ${query.trim()} ».`, `Nothing matches “${query.trim()}”.`)
+                : t("Aucun produit avec ces filtres.", "No products with these filters.")}
+            </p>
           ) : (
             <>
-              {!query.trim() && <p className="px-3 pt-2 pb-1 text-xs text-muted">{t("Nouveautés", "New releases")}</p>}
+              {!query.trim() && !filtering && <p className="px-3 pt-2 pb-1 text-xs text-muted">{t("Nouveautés", "New releases")}</p>}
               <ul>
                 {results.map((p, i) => (
                   <li key={p.id}>
@@ -210,8 +270,10 @@ function SearchPanel({ site, onClose }: { site: Site; onClose: () => void }) {
           className={`flex w-full items-center justify-between border-t border-white/10 px-5 py-3.5 text-sm transition-colors ${active === results.length ? "bg-white/[0.06]" : ""}`}
         >
           <span className="flex items-center gap-2">
-            {query.trim()
-              ? t(`Voir tous les résultats pour « ${query.trim()} »`, `See all results for “${query.trim()}”`)
+            {query.trim() || filtering
+              ? query.trim()
+                ? t(`Voir tous les résultats pour « ${query.trim()} »`, `See all results for “${query.trim()}”`)
+                : t("Voir tous les résultats", "See all results")
               : site === "mix"
                 ? t("Toutes les instrumentales", "All beats")
                 : t("Toute la boutique", "Whole shop")}
