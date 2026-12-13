@@ -402,7 +402,7 @@ async function AccountContent({ searchParams }: Pick<PageProps<"/compte">, "sear
                   <Link href="/compte/plugins" className="text-foreground underline underline-offset-4">
                     {t("Mes plugins", "My plugins")}
                   </Link>{" "}
-                  {t("et installe-le (VST3, AU ou Standalone).", "and install it (VST3, AU or Standalone).")}
+                  {t("et installe-le (VST3 ou AU).", "and install it (VST3 or AU).")}
                 </li>
                 <li>
                   <span className="font-medium text-foreground">2.</span> {t("Copie ta clé de licence, juste sous le plugin.", "Copy your licence key, right under the plugin.")}

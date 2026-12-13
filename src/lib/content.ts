@@ -12,9 +12,7 @@ export const navLinksBySite: Record<Site, NavLink[]> = {
     { label: "Plugins & sons", short: "Plugins", labelEn: "Plugins & sounds", shortEn: "Plugins", href: "/boutique" },
     { label: "Abonnements", labelEn: "Subscriptions", href: "/abonnement" },
     { label: "L'app Swell", short: "App", labelEn: "Swell app", shortEn: "App", href: "/app" },
-    { label: "Installer un plugin", short: "Installation", labelEn: "Install a plugin", shortEn: "Install", href: "/boutique/aide" },
     { label: "Support", labelEn: "Support", href: "/support" },
-    { label: "FAQ", labelEn: "FAQ", href: "/#faq" },
   ],
   mix: [
     { label: "Productions", href: "/#productions" },
@@ -24,6 +22,16 @@ export const navLinksBySite: Record<Site, NavLink[]> = {
     { label: "Support", href: "/support" },
     { label: "FAQ", href: "/#faq" },
   ],
+};
+
+// Pied de page : le menu, plus l'aide à l'installation et la FAQ (retirées du menu du haut de la boutique).
+export const footerLinksBySite: Record<Site, NavLink[]> = {
+  shop: [
+    ...navLinksBySite.shop,
+    { label: "Installer un plugin", labelEn: "Install a plugin", href: "/boutique/aide" },
+    { label: "FAQ", labelEn: "FAQ", href: "/#faq" },
+  ],
+  mix: navLinksBySite.mix,
 };
 
 // Logiciels affichés sous l'accroche. "wordmark" : le logo contient déjà le nom ;
@@ -137,9 +145,9 @@ export const shopFaq: FaqItem[] = [
   },
   {
     q: "Quels logiciels sont compatibles ?",
-    a: "VST3 sur Windows et Mac, AU sur Mac (Logic Pro), et une version Standalone. FL Studio, Ableton Live, Logic Pro, Studio One, Cubase, Reaper…",
+    a: "VST3 sur Windows et Mac, AU sur Mac (Logic Pro), et une version Standalone pour les instruments. FL Studio, Ableton Live, Logic Pro, Studio One, Cubase, Reaper…",
     qEn: "Which DAWs are supported?",
-    aEn: "VST3 on Windows and Mac, AU on Mac (Logic Pro), plus a Standalone version. FL Studio, Ableton Live, Logic Pro, Studio One, Cubase, Reaper…",
+    aEn: "VST3 on Windows and Mac, AU on Mac (Logic Pro), plus a Standalone version for the instruments. FL Studio, Ableton Live, Logic Pro, Studio One, Cubase, Reaper…",
   },
   {
     q: "Les sons sont-ils libres de droits ?",

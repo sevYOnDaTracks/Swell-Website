@@ -242,8 +242,8 @@ export default async function PluginHelpPage() {
                       </li>
                     </ol>
                     <p className="text-muted">
-                      L&apos;installateur pose le VST3 (FL Studio, Ableton…), l&apos;Audio Unit (Logic Pro, GarageBand) et
-                      l&apos;application autonome. Tu peux décocher ce dont tu n&apos;as pas besoin.
+                      L&apos;installateur pose le VST3 (FL Studio, Ableton…), l&apos;Audio Unit (Logic Pro, GarageBand) et,
+                      pour les instruments, l&apos;application autonome. Tu peux décocher ce dont tu n&apos;as pas besoin.
                     </p>
                   </>,
                   <>
@@ -261,8 +261,8 @@ export default async function PluginHelpPage() {
                       </li>
                     </ol>
                     <p className="text-muted">
-                      The installer adds the VST3 (FL Studio, Ableton…), the Audio Unit (Logic Pro, GarageBand) and the standalone
-                      app. You can untick what you don&apos;t need.
+                      The installer adds the VST3 (FL Studio, Ableton…), the Audio Unit (Logic Pro, GarageBand) and, for the
+                      instruments, the standalone app. You can untick what you don&apos;t need.
                     </p>
                   </>,
                 )}
@@ -276,8 +276,8 @@ export default async function PluginHelpPage() {
                       demande d&apos;autorisation.
                     </p>
                     <p className="text-muted">
-                      Le plugin VST3 va dans C:\Program Files\Common Files\VST3, et l&apos;application autonome dans le menu
-                      Démarrer (dossier Swell Audio).
+                      Le plugin VST3 va dans C:\Program Files\Common Files\VST3, et, pour les instruments, l&apos;application
+                      autonome dans le menu Démarrer (dossier Swell Audio).
                     </p>
                     <p className="text-muted">Pour le désinstaller : Paramètres &gt; Applications, cherche le nom du plugin.</p>
                   </>,
@@ -287,8 +287,8 @@ export default async function PluginHelpPage() {
                       <strong>Run anyway</strong>. Then accept the permission prompt.
                     </p>
                     <p className="text-muted">
-                      The VST3 plugin goes into C:\Program Files\Common Files\VST3, and the standalone app into the Start menu (Swell
-                      Audio folder).
+                      The VST3 plugin goes into C:\Program Files\Common Files\VST3, and, for the instruments, the standalone app into
+                      the Start menu (Swell Audio folder).
                     </p>
                     <p className="text-muted">To uninstall it: Settings &gt; Apps, search for the plugin&apos;s name.</p>
                   </>,

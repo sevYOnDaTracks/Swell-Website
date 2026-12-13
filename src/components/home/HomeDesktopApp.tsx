@@ -1,84 +1,73 @@
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, Check, Download } from "lucide-react";
-import { DownloadButtons } from "@/components/desktop/DownloadButtons";
-import { HeroMotion } from "./HeroMotion";
-import { DESKTOP_DOWNLOADS, desktopVersion } from "@/lib/desktop-release";
+import { Check, Download } from "lucide-react";
+import { DESKTOP_DOWNLOADS } from "@/lib/desktop-release";
 import { getLang } from "@/lib/i18n-server";
 import { getPublishedProducts } from "@/lib/shop";
 import { mediaUrl } from "@/lib/shop-format";
+import { AppDownloadCta } from "./AppDownloadCta";
 
-/**
- * Premier écran de l'accueil : télécharger Swell Audio Desktop (Windows, Mac Apple Silicon, Mac Intel).
- * À droite, l'app dessinée avec les vrais visuels des plugins.
- */
+const short = (name: string) => name.replace(/^Swell\s+/, "");
+
+/** Swell Audio Desktop sur l'accueil : ce qu'elle fait, un bouton pour le bon système, et l'app dessinée avec les vrais visuels. */
 export async function HomeDesktopApp() {
-  const [lang, version, products] = await Promise.all([getLang(), desktopVersion(), getPublishedProducts()]);
+  const [lang, products] = await Promise.all([getLang(), getPublishedProducts()]);
   const L = (fr: string, en: string) => (lang === "en" ? en : fr);
   const plugins = products.filter((p) => p.type === "vst" && p.coverFile).slice(0, 6);
+  const points = [
+    L("Un clic pour installer tes plugins, en VST3 et AU, au bon endroit.", "One click installs your plugins, VST3 and AU, in the right place."),
+    L("Les mises à jour arrivent toutes seules, avec ce qui change.", "Updates arrive on their own, with what's new."),
+    L("Tes licences, les modes d'emploi et les banques de sons au même endroit.", "Your licences, manuals and sound libraries in one place."),
+  ];
 
   return (
-    <section className="relative isolate overflow-hidden border-b border-white/5">
-      <HeroMotion />
-      <div className="mx-auto grid min-h-[640px] max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16 lg:py-20">
-        <div className="text-center lg:text-left">
-          <p className="text-xs font-medium tracking-[0.22em] text-muted uppercase">
-            {L("Nouveau · Swell Audio Desktop", "New · Swell Audio Desktop")}
-          </p>
-          {/* Premier titre de l'accueil : le h1 de la page (la bannière de campagne, en dessous, est un h2). */}
-          <h1 className="mt-4 font-condensed text-[clamp(3.75rem,8vw,7.5rem)] leading-[0.9] tracking-tight text-balance uppercase">
-            {L("Tous tes plugins installés en un clic", "All your plugins installed in one click")}
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl text-lg text-foreground/80 lg:mx-0">
-            {L(
-              "L'app gratuite pour Mac et Windows : installation, mises à jour automatiques, licences, modes d'emploi et boutique, au même endroit.",
-              "The free app for Mac and Windows: installs, automatic updates, licences, manuals and the shop, all in one place.",
-            )}
-          </p>
-          <div className="mt-9 flex justify-center lg:justify-start">
-            <DownloadButtons links={DESKTOP_DOWNLOADS} version={version} align="start" />
+    <section id="app" className="scroll-mt-20 border-t border-white/5 bg-surface/40 py-20 sm:py-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
+        <div>
+          <p className="text-sm font-medium text-muted">Swell Audio Desktop · {L("gratuit, Mac et Windows", "free, Mac and Windows")}</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{L("Installés et à jour, sans y penser", "Installed and up to date, without thinking about it")}</h2>
+          <ul className="mt-6 space-y-3 text-foreground/85">
+            {points.map((p) => (
+              <li key={p} className="flex gap-3">
+                <Check size={18} className="mt-0.5 shrink-0" />
+                {p}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <AppDownloadCta links={DESKTOP_DOWNLOADS} />
           </div>
-          <Link href="/app" className="mt-6 inline-flex items-center gap-1.5 text-sm text-foreground/80 underline-offset-4 hover:underline">
-            {L("Tout savoir sur l'app", "Everything about the app")} <ArrowRight size={15} />
-          </Link>
         </div>
 
-        <AppPreview plugins={plugins.map((p) => ({ name: p.name, cover: mediaUrl(p.coverFile!) }))} L={L} />
+        <AppPreview plugins={plugins.map((p) => ({ name: short(p.name), cover: mediaUrl(p.coverFile!) }))} L={L} />
       </div>
     </section>
   );
 }
 
-/** L'app dessinée : barre latérale, et la grille des plugins avec leur bouton. */
+/** L'app dessinée : barre latérale, et la grille des plugins avec leur état. */
 function AppPreview({ plugins, L }: { plugins: { name: string; cover: string }[]; L: (fr: string, en: string) => string }) {
-  const nav = [
-    L("Accueil", "Home"),
-    L("Mes plugins", "My plugins"),
-    L("Kits & extensions", "Kits & extensions"),
-    L("Mises à jour", "Updates"),
-    L("Boutique", "Store"),
-    L("Licences", "Licences"),
-  ];
+  const nav = [L("Accueil", "Home"), L("Mes plugins", "My plugins"), L("Mises à jour", "Updates"), L("Boutique", "Store"), L("Licences", "Licences")];
+  // État de chaque plugin dans la maquette : installé, une mise à jour, un à installer.
+  const state = (i: number) => (i === 1 ? "update" : i === 4 ? "install" : "ok");
   return (
-    <div className="hero-float relative hidden sm:block" aria-hidden>
-      <div className="absolute -inset-8 -z-10 rounded-[40px] bg-white/[0.03] blur-2xl" />
+    <div className="relative hidden sm:block" aria-hidden>
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b] shadow-[0_40px_120px_rgba(0,0,0,0.65)]">
         <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
-          <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="size-2.5 rounded-full bg-[#febc2e]" />
-          <span className="size-2.5 rounded-full bg-[#28c840]" />
+          <span className="size-2.5 rounded-full bg-white/15" />
+          <span className="size-2.5 rounded-full bg-white/15" />
+          <span className="size-2.5 rounded-full bg-white/15" />
           <span className="ml-3 text-xs text-muted">Swell Audio</span>
         </div>
         <div className="flex">
-          <div className="hidden w-40 shrink-0 border-r border-white/5 p-3 md:block">
-            <div className="mb-4 flex items-center gap-2.5 px-1.5 pt-1">
-              <Image src="/swell-mark.png" alt="" width={28} height={28} />
-              <span className="text-sm leading-tight font-semibold">Swell Audio</span>
+          <div className="hidden w-36 shrink-0 border-r border-white/5 p-3 md:block">
+            <div className="mb-4 flex items-center gap-2 px-1.5 pt-1">
+              <Image src="/swell-mark.png" alt="" width={24} height={24} />
+              <span className="text-[13px] leading-tight font-semibold">Swell Audio</span>
             </div>
             {nav.map((label, i) => (
               <div key={label} className={`flex items-center justify-between rounded-md px-2 py-1.5 text-xs ${i === 1 ? "bg-white/[0.07] text-foreground" : "text-muted"}`}>
                 {label}
-                {i === 3 && <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-black">2</span>}
+                {i === 2 && <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-black">1</span>}
               </div>
             ))}
           </div>
@@ -89,23 +78,20 @@ function AppPreview({ plugins, L }: { plugins: { name: string; cover: string }[]
                 <Download size={11} /> {L("Tout mettre à jour", "Update all")}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <div className="grid grid-cols-3 gap-3">
               {plugins.map((p, i) => (
                 <div key={p.name} className="overflow-hidden rounded-lg border border-white/5 bg-white/[0.03]">
                   <div className="relative aspect-square">
-                    <Image src={p.cover} alt="" fill sizes="(min-width: 1024px) 14vw, 30vw" unoptimized className="object-cover" />
+                    <Image src={p.cover} alt="" fill sizes="(min-width: 1024px) 12vw, 25vw" unoptimized className="object-cover" />
                   </div>
-                  <div className="flex items-center justify-between gap-2 p-2">
+                  <div className="flex items-center justify-between gap-1.5 p-2">
                     <span className="truncate text-[11px] font-medium">{p.name}</span>
-                    {i === 2 ? (
-                      <span className="relative h-4 w-12 shrink-0 overflow-hidden rounded bg-white/10">
-                        <span className="hero-install-bar absolute inset-y-0 left-0 bg-primary" />
-                        <Check size={11} strokeWidth={3} className="hero-install-done absolute inset-0 m-auto text-black" />
-                      </span>
-                    ) : i % 3 === 2 ? (
-                      <span className="shrink-0 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-black">{L("Installer", "Install")}</span>
-                    ) : (
+                    {state(i) === "ok" ? (
                       <Check size={12} className="shrink-0 text-muted" />
+                    ) : (
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${state(i) === "install" ? "bg-primary text-black" : "border border-white/20"}`}>
+                        {state(i) === "install" ? L("Installer", "Install") : L("Mettre à jour", "Update")}
+                      </span>
                     )}
                   </div>
                 </div>
