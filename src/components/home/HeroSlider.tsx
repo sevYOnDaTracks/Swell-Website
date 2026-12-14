@@ -15,8 +15,8 @@ export type HeroSlide = {
   ctaLabel: string;
   href: string;
   // "background" : image en grand derrière le texte ; "product" : visuel du produit à droite ;
-  // "mosaic" : quatre visuels à droite.
-  mode: "background" | "product" | "mosaic";
+  // "mosaic" : quatre visuels à droite ; "framed" : l'image entière dans un cadre à droite (capture d'écran).
+  mode: "background" | "product" | "mosaic" | "framed";
   images: string[];
   // Extrait audio du produit de l'annonce : un bouton lecture à côté des boutons.
   preview?: { src: string; label: string } | null;
@@ -81,10 +81,17 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
               {s.mode === "background" && s.images[0] && (
                 <>
                   <Image src={s.images[0]} alt="" fill priority={i === 0} sizes="100vw" unoptimized className="-z-10 object-cover" />
-                  <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black via-black/75 to-black/10" />
+                  {/* Le texte reste lisible quelle que soit l'image : voile sur téléphone, dégradé noir sous le texte sur grand écran. */}
+                  <div className="absolute inset-0 -z-10 bg-black/70 lg:hidden" />
+                  <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#000_0%,rgba(0,0,0,0.94)_36%,rgba(0,0,0,0.6)_62%,rgba(0,0,0,0.2)_100%)] lg:block" />
+                  <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-black to-transparent" />
                 </>
               )}
-              <div className="mx-auto grid grid-cols-1 h-full w-full max-w-6xl items-center gap-10 px-4 pt-10 pb-28 sm:px-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-14 lg:py-0">
+              <div
+                className={`mx-auto grid grid-cols-1 h-full w-full max-w-6xl items-center gap-10 px-4 pt-10 pb-28 sm:px-6 lg:gap-14 lg:py-0 ${
+                  s.mode === "framed" ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : "lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]"
+                }`}
+              >
                 <div className="max-w-xl">
                   {s.badge && <p className="inline-flex rounded-full bg-primary px-3 py-1 text-sm font-semibold text-black">{s.badge}</p>}
                   <h2 className="mt-5 font-condensed text-6xl leading-[0.92] tracking-tight text-balance uppercase sm:text-7xl lg:text-[5.5rem]">{s.title}</h2>
@@ -108,6 +115,21 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                     <div className="relative h-full overflow-hidden rounded-[2rem] border border-white/15 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)]">
                       <Image src={s.images[0]} alt="" fill priority={i === 0} sizes="460px" unoptimized className="object-cover" />
                     </div>
+                  </div>
+                )}
+                {s.mode === "framed" && s.images[0] && (
+                  <div className="relative mx-auto w-full max-w-md sm:max-w-lg lg:max-w-none">
+                    <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-white/[0.06] blur-3xl" aria-hidden />
+                    <Image
+                      src={s.images[0]}
+                      alt=""
+                      width={1600}
+                      height={1200}
+                      priority={i === 0}
+                      sizes="(min-width: 1024px) 620px, 90vw"
+                      unoptimized
+                      className="h-auto max-h-[70svh] w-full rounded-2xl border border-white/10 object-contain shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9)]"
+                    />
                   </div>
                 )}
                 {s.mode === "mosaic" && s.images.length > 0 && (

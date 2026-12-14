@@ -2,7 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { saveHomeSettings, HOME_TAG } from "@/lib/home";
-import type { BarEn, CampaignEn, HomeSettings, SlideEn } from "@/lib/home-format";
+import type { BarEn, CampaignEn, HomeSettings, SlideEn, SlideImageLayout } from "@/lib/home-format";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 import { requireAdmin } from "@/lib/session";
@@ -44,6 +44,7 @@ export type HomeInput = {
     href: string;
     productId: string | null;
     imageFile: string | null;
+    imageLayout?: SlideImageLayout;
     endsAt: string;
     en?: SlideEn;
   }[];
@@ -84,6 +85,7 @@ export async function saveHome(input: HomeInput): Promise<{ ok: true } | { error
       href: s.href.trim() || "/boutique",
       productId: s.productId || null,
       imageFile: s.imageFile || null,
+      imageLayout: s.imageLayout === "framed" ? "framed" : "background",
       endsAt: end,
       en: { badge: str(s.en?.badge, 30), title: str(s.en?.title, 80), text: str(s.en?.text, 220), ctaLabel: str(s.en?.ctaLabel, 30) },
     });
