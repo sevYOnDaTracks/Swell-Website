@@ -12,13 +12,18 @@ export type HomeSlide = {
   href: string;
   // Produit mis en avant : son visuel sert d'image si aucune image n'est envoyée.
   productId: string | null;
-  // Image envoyée (storage/uploads), affichée en grand derrière le texte.
+  // Image envoyée (storage/uploads).
   imageFile: string | null;
+  // Comment montrer l'image : en grand derrière le texte (photo, visuel large), ou entière à droite du texte,
+  // dans un cadre (capture d'écran de l'app ou d'un plugin, qu'il ne faut pas recadrer). Absent = en fond.
+  imageLayout?: SlideImageLayout;
   // Fin de l'annonce (ISO), vide = sans fin.
   endsAt: string | null;
   // Textes anglais (facultatifs), montrés aux visiteurs qui voient le site en anglais.
   en?: SlideEn;
 };
+
+export type SlideImageLayout = "background" | "framed";
 
 export type SlideEn = { badge: string; title: string; text: string; ctaLabel: string };
 export type CampaignEn = {
@@ -97,6 +102,7 @@ export const newSlide = (): HomeSlide => ({
   href: "/boutique",
   productId: null,
   imageFile: null,
+  imageLayout: "background",
   endsAt: null,
 });
 

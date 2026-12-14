@@ -26,6 +26,7 @@ const blankSlide = (): Slide => ({
   href: "/boutique",
   productId: null,
   imageFile: null,
+  imageLayout: "background",
   endsAt: "",
 });
 
@@ -200,11 +201,18 @@ function SlideEditor({ value, onChange, products }: { value: Slide; onChange: (v
         </label>
 
         <div>
-          <p className="text-sm font-medium">Image en grand (facultatif)</p>
+          <p className="text-sm font-medium">Image (facultatif)</p>
           <div className="relative mt-1.5 aspect-[16/7] overflow-hidden rounded-xl border border-dashed border-white/15 bg-background/40">
             {value.imageFile ? (
               <>
-                <Image src={mediaUrl(value.imageFile)} alt="" fill sizes="600px" unoptimized className="object-cover" />
+                <Image
+                  src={mediaUrl(value.imageFile)}
+                  alt=""
+                  fill
+                  sizes="600px"
+                  unoptimized
+                  className={value.imageLayout === "framed" ? "object-contain p-3" : "object-cover"}
+                />
                 <button
                   type="button"
                   onClick={() => set("imageFile")(null)}
@@ -241,7 +249,35 @@ function SlideEditor({ value, onChange, products }: { value: Slide; onChange: (v
           >
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />} {value.imageFile ? "Changer l'image" : "Envoyer une image"}
           </button>
-          <p className="mt-1 text-xs text-muted">JPG, PNG ou WebP, 5 Mo max. Format large conseillé (1920 × 840). Le texte s&apos;affiche dessus, à gauche.</p>
+          {value.imageFile && (
+            <div role="radiogroup" aria-label="Affichage de l'image" className="mt-3 grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["background", "En fond", "Photo ou visuel large, derrière le texte."],
+                  ["framed", "Capture d'écran, à droite", "Montrée entière dans un cadre, à côté du texte."],
+                ] as const
+              ).map(([layout, label, hint]) => {
+                const on = (value.imageLayout ?? "background") === layout;
+                return (
+                  <button
+                    key={layout}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => set("imageLayout")(layout)}
+                    className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${on ? "border-white bg-white/10" : "border-white/10 hover:bg-white/5"}`}
+                  >
+                    <span className="block font-medium">{label}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <p className="mt-2 text-xs text-muted">
+            JPG, PNG ou WebP, 5 Mo max. En fond : format large conseillé (1920 × 840), le texte s&apos;affiche dessus, à gauche. Capture
+            d&apos;écran : l&apos;image entière, sans recadrage.
+          </p>
           {uploadError && <p className="mt-1 text-sm text-red-400">{uploadError}</p>}
         </div>
       </div>

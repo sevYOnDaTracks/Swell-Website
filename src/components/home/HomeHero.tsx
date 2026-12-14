@@ -38,7 +38,7 @@ export async function HomeHero() {
       text: s.text,
       ctaLabel: s.ctaLabel,
       href: s.href,
-      mode: s.imageFile ? "background" : productImage ? "product" : "mosaic",
+      mode: s.imageFile ? (s.imageLayout === "framed" ? "framed" : "background") : productImage ? "product" : "mosaic",
       images: s.imageFile ? [mediaUrl(s.imageFile)] : productImage ? [productImage] : plugins.slice(0, 4).map((x) => mediaUrl(x.coverFile!)),
       preview: previewOf(p),
     };
