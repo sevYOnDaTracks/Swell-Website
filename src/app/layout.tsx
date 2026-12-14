@@ -3,6 +3,7 @@ import { Bebas_Neue, Geist, Geist_Mono, Unbounded } from "next/font/google";
 import { Suspense } from "react";
 import { PageViews } from "@/components/analytics/PageViews";
 import { EmailVerificationPrompt } from "@/components/auth/EmailVerificationPrompt";
+import { AppPrompt } from "@/components/desktop/AppPrompt";
 import { PrefsRoot } from "@/components/i18n/PrefsRoot";
 import { SHOP_URL } from "@/lib/sites";
 import { SHARE_IMAGE } from "@/lib/seo";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <PrefsRoot>
             {children}
             <EmailVerificationPrompt />
+            <AppPrompt />
           </PrefsRoot>
         </Suspense>
         <Suspense>
