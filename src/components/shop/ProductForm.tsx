@@ -31,8 +31,9 @@ export type ProductFormValues = {
   saleEndsAt: Date | null;
   shortDescription: string;
   description: string;
-  shortDescriptionEn?: string | null;
-  descriptionEn?: string | null;
+  // Required: a form opened without them would save the product with its English texts erased.
+  shortDescriptionEn: string | null;
+  descriptionEn: string | null;
   genres: string[];
   platforms: string[];
   formats: string[];
