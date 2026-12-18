@@ -6,7 +6,9 @@ import { useMemo, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Gift, Loader2, Piano, Plus, Search, Trash2 } from "lucide-react";
 import {
   giftSubscription,
+  grantBuyerGiftNow,
   setSubscriptionEnabled,
+  updateBuyerGift,
   updateSubscriptionSettings,
   type FormulaInput,
   type SubscriptionSettingsInput,
@@ -25,6 +27,19 @@ export type AdminSubscriber = {
   sinceLabel: string;
   paid: number;
   gifts: number;
+};
+/** Promo « un plugin acheté = la gamme offerte », vue par l'admin. */
+export type AdminBuyerGift = {
+  enabled: boolean;
+  endsAt: string | null;
+  formulaId: string | null;
+  days: number;
+  minCents: number;
+  // Formule offerte quand aucune n'est choisie (All Access).
+  defaultFormulaId: string | null;
+  open: boolean;
+  granted: number;
+  waiting: number;
 };
 export type AdminStats = { active: number; trial: number; grace: number; revenueCents: number; passCount: number; trials: number; converted: number; pendingPasses: number };
 
@@ -259,6 +274,7 @@ const TABS = [
   { id: "abonnes", label: "Abonnés" },
   { id: "reglages", label: "Réglages" },
   { id: "offrir", label: "Offrir des jours" },
+  { id: "promo", label: "Promo acheteurs" },
 ] as const;
 
 /** Toute l'administration des abonnements : ouverture, chiffres, formules, abonnés, réglages, jours offerts. */
@@ -267,11 +283,13 @@ export function SubscriptionAdminPanel({
   plugins,
   subscribers,
   stats,
+  buyerGift,
 }: {
   settings: SubscriptionSettings;
   plugins: AdminPlugin[];
   subscribers: AdminSubscriber[];
   stats: AdminStats;
+  buyerGift: AdminBuyerGift;
 }) {
   const initial = useMemo(
     () => ({
@@ -514,6 +532,7 @@ export function SubscriptionAdminPanel({
         )}
 
         {tab === "offrir" && <GiftSubscriptionForm formulas={settings.formulas.map((f) => ({ id: f.id, name: f.name }))} />}
+        {tab === "promo" && <BuyerGiftForm value={buyerGift} formulas={settings.formulas.map((f) => ({ id: f.id, name: f.name }))} />}
       </div>
 
       {(dirty || message) && (
@@ -685,6 +704,115 @@ function GiftSubscriptionForm({ formulas }: { formulas: { id: string; name: stri
       >
         {pending ? <Loader2 size={16} className="animate-spin" /> : <Gift size={16} />} Offrir
       </button>
+    </div>
+  );
+}
+
+/**
+ * Promo « un plugin acheté = la gamme offerte » : chaque compte qui a payé un plugin reçoit une fois
+ * des jours d'une formule (période offerte, avec ses rappels de fin comme les autres).
+ */
+function BuyerGiftForm({ value, formulas }: { value: AdminBuyerGift; formulas: { id: string; name: string }[] }) {
+  const initial = {
+    enabled: value.enabled,
+    endsAt: value.endsAt ?? "",
+    formulaId: value.formulaId ?? value.defaultFormulaId ?? formulas[0]?.id ?? "",
+    days: String(value.days),
+    minEuros: value.minCents > 1 ? euros(value.minCents) : "",
+  };
+  const [baseline, setBaseline] = useState(initial);
+  const [draft, setDraft] = useState(initial);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, startSave] = useTransition();
+  const [granting, startGrant] = useTransition();
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  const set = <K extends keyof typeof draft>(k: K, v: (typeof draft)[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const formulaName = formulas.find((f) => f.id === draft.formulaId)?.name ?? "la formule";
+
+  function save() {
+    setMessage(null);
+    startSave(async () => {
+      const result = await updateBuyerGift(draft);
+      if ("error" in result) return setMessage({ ok: false, text: result.error });
+      setBaseline(draft);
+      setMessage({ ok: true, text: draft.enabled ? "Enregistré : la promo est ouverte, chaque nouvel achat de plugin la donne." : "Enregistré : la promo est fermée." });
+    });
+  }
+
+  function grantAll() {
+    if (!confirm(`Offrir ${draft.days} jours de ${formulaName} aux ${value.waiting} acheteur${value.waiting > 1 ? "s" : ""} qui ne l'ont pas encore ? Chacun reçoit un email.`)) return;
+    setMessage(null);
+    startGrant(async () => {
+      const result = await grantBuyerGiftNow();
+      if ("error" in result) return setMessage({ ok: false, text: result.error });
+      setMessage({ ok: true, text: `Offert à ${result.granted} acheteur${result.granted > 1 ? "s" : ""}. Les emails partent un par un.` });
+    });
+  }
+
+  return (
+    <div className="max-w-xl space-y-5">
+      <p className="text-sm text-muted">
+        Chaque compte qui a payé au moins un plugin (avant ou pendant la promo) reçoit, une seule fois, des jours offerts de la formule choisie. Il reçoit un
+        email, les plugins arrivent dans son espace et dans l&apos;app, et les rappels de fin partent comme pour un pass. Les plugins achetés restent à lui.
+      </p>
+      <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-surface p-4">
+        <Switch checked={draft.enabled} onChange={(v) => set("enabled", v)} label="Promo ouverte" />
+        <div className="text-sm">
+          <p className="font-medium">{draft.enabled ? "Promo ouverte" : "Promo fermée"}</p>
+          <p className="text-muted">
+            {value.granted} compte{value.granted > 1 ? "s" : ""} l&apos;{value.granted > 1 ? "ont" : "a"} reçue · {value.waiting} acheteur{value.waiting > 1 ? "s" : ""} en
+            attente
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
+        <label className="block text-sm">
+          <span className="font-medium">Formule offerte</span>
+          <select value={draft.formulaId} onChange={(e) => set("formulaId", e.target.value)} className={`${field} [color-scheme:dark]`}>
+            {formulas.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          <span className="font-medium">Jours offerts</span>
+          <input inputMode="numeric" value={draft.days} onChange={(e) => set("days", e.target.value)} className={`${field} tabular-nums`} />
+        </label>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="font-medium">Dernier jour pour en profiter</span>
+          <input type="date" value={draft.endsAt} onChange={(e) => set("endsAt", e.target.value)} className={`${field} [color-scheme:dark]`} />
+          <span className="mt-1 block text-xs text-muted">Vide : sans date de fin.</span>
+        </label>
+        <label className="block text-sm">
+          <span className="font-medium">Prix minimum du plugin (€)</span>
+          <input inputMode="decimal" value={draft.minEuros} onChange={(e) => set("minEuros", e.target.value)} placeholder="Tout plugin payant" className={`${field} tabular-nums`} />
+          <span className="mt-1 block text-xs text-muted">Les plugins gratuits et les cadeaux ne comptent jamais.</span>
+        </label>
+      </div>
+      {message && <p className={`text-sm ${message.ok ? "text-foreground" : "text-red-400"}`}>{message.text}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving || !dirty}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
+        >
+          {saving && <Loader2 size={16} className="animate-spin" />} Enregistrer
+        </button>
+        <button
+          type="button"
+          onClick={grantAll}
+          disabled={granting || dirty || !value.open || value.waiting === 0}
+          className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-2.5 text-sm font-medium hover:bg-white/5 disabled:opacity-50"
+        >
+          {granting ? <Loader2 size={16} className="animate-spin" /> : <Gift size={16} />} Offrir maintenant aux {value.waiting} acheteur{value.waiting > 1 ? "s" : ""}
+        </button>
+      </div>
+      {!value.open && <p className="text-xs text-muted">Ouvre la promo et enregistre pour pouvoir l&apos;offrir aux acheteurs actuels.</p>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { makeT, type Translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
 import { sendOrderEmails } from "@/lib/order-emails";
 import { sendTrialStartedEmail } from "@/lib/trial-email";
+import { getBuyerGiftSettings, grantBuyerGiftToAll, isBuyerGiftOpen, saveBuyerGiftSettings } from "@/lib/buyer-gift";
 import { getPaymentOptions, newOrderReference } from "@/lib/orders";
 import type { PayMethod } from "@/lib/payments";
 import { resolvePromo } from "@/lib/promos";
@@ -342,4 +343,37 @@ export async function giftSubscription(
   );
   refresh();
   return { ok: true, name: target.name };
+}
+
+export type BuyerGiftInput = { enabled: boolean; endsAt: string; formulaId: string; days: string; minEuros: string };
+
+/** Réglages de la promo « un plugin acheté = la gamme offerte » (admin). */
+export async function updateBuyerGift(input: BuyerGiftInput): Promise<{ ok: true } | { error: string }> {
+  await requireAdmin();
+  const days = Number(input.days);
+  if (!Number.isInteger(days) || days < 1 || days > 365) return { error: "La durée offerte va de 1 à 365 jours." };
+  const min = input.minEuros.trim() === "" ? 0 : Number(input.minEuros.replace(",", "."));
+  if (!Number.isFinite(min) || min < 0 || min > 1000) return { error: "Prix minimum invalide." };
+  const settings = await getSubscriptionSettings();
+  if (input.formulaId && !findFormula(settings, input.formulaId)) return { error: "Choisis une formule." };
+  if (input.endsAt && !/^\d{4}-\d{2}-\d{2}$/.test(input.endsAt)) return { error: "Date de fin invalide." };
+  await saveBuyerGiftSettings({
+    enabled: input.enabled,
+    endsAt: input.endsAt || null,
+    formulaId: input.formulaId || null,
+    days,
+    minCents: Math.max(1, Math.round(min * 100)),
+  });
+  refresh();
+  return { ok: true };
+}
+
+/** Donne la promo tout de suite à tous les acheteurs qui ne l'ont pas encore (un email chacun). */
+export async function grantBuyerGiftNow(): Promise<{ ok: true; granted: number } | { error: string }> {
+  await requireAdmin();
+  const gift = await getBuyerGiftSettings();
+  if (!isBuyerGiftOpen(gift)) return { error: "Ouvre la promo (et enregistre) avant de l'offrir aux acheteurs." };
+  const granted = await grantBuyerGiftToAll();
+  refresh();
+  return { ok: true, granted };
 }
