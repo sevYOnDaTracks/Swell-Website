@@ -5,6 +5,7 @@ import { DashboardShell, DashboardSkeleton } from "@/components/dashboard/Dashbo
 import { db } from "@/db";
 import { shopOrder, shopOrderItem } from "@/db/schema";
 import { requireAdmin } from "@/lib/session";
+import { buyerGiftFormula, countBuyerGiftsGranted, getBuyerGiftCandidates, getBuyerGiftSettings, isBuyerGiftOpen } from "@/lib/buyer-gift";
 import { getAdminSubscribers, getSubscriptionRevenue30d, getSubscriptionSettings, getVstPlugins } from "@/lib/subscriptions";
 
 export const metadata = { title: "Abonnements — Swell" };
@@ -21,7 +22,7 @@ export default function SubscriptionsAdminPage() {
 
 async function SubscriptionsAdminContent() {
   const admin = await requireAdmin();
-  const [settings, subscribers, revenue, plugins, [pending]] = await Promise.all([
+  const [settings, subscribers, revenue, plugins, [pending], gift, granted] = await Promise.all([
     getSubscriptionSettings(),
     getAdminSubscribers(),
     getSubscriptionRevenue30d(),
@@ -32,7 +33,10 @@ async function SubscriptionsAdminContent() {
       .from(shopOrder)
       .innerJoin(shopOrderItem, eq(shopOrderItem.orderId, shopOrder.id))
       .where(and(eq(shopOrder.status, "pending"), isNotNull(shopOrderItem.subscriptionDays))),
+    getBuyerGiftSettings(),
+    countBuyerGiftsGranted(),
   ]);
+  const waiting = (await getBuyerGiftCandidates(gift.minCents)).length;
   const trialUsers = new Set(subscribers.filter((s) => s.trial).map((s) => s.userId));
   const convertedUsers = new Set(subscribers.filter((s) => s.convertedFromTrial).map((s) => s.userId));
   const stats: AdminStats = {
@@ -64,6 +68,7 @@ async function SubscriptionsAdminContent() {
         plugins={plugins.map((p) => ({ id: p.id, name: p.name, coverFile: p.coverFile }))}
         subscribers={rows}
         stats={stats}
+        buyerGift={{ ...gift, defaultFormulaId: buyerGiftFormula({ ...gift, formulaId: null }, settings)?.id ?? null, open: isBuyerGiftOpen(gift), granted, waiting }}
       />
     </DashboardShell>
   );

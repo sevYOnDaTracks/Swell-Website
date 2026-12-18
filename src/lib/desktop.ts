@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { desktopToken, product, user } from "@/db/schema";
+import { isBuyerGiftPeriod } from "./buyer-gift";
 import { getMyLicenses } from "./licenses";
 import { getMassSale } from "./mass-sale";
 import { formatOrderAmount } from "./money";
@@ -265,7 +266,14 @@ export async function getDesktopLicenses(userId: string) {
     }),
     subscription: {
       state: sub.state,
-      formulas: sub.formulas.map((f) => ({ name: f.name, state: f.state, endsAt: f.endsAt.toISOString(), accessEndsAt: f.accessEndsAt.toISOString() })),
+      formulas: sub.formulas.map((f) => ({
+        name: f.name,
+        state: f.state,
+        endsAt: f.endsAt.toISOString(),
+        accessEndsAt: f.accessEndsAt.toISOString(),
+        // Accès offert par la promo acheteurs (dernière période de la formule) : l'app l'affiche « offert ».
+        offered: isBuyerGiftPeriod(sub.periods.filter((p) => (p.formulaId ?? sub.settings.formulas[0]?.id) === f.formulaId).at(-1)),
+      })),
       url: `${SHOP_URL}/abonnement`,
     },
   };

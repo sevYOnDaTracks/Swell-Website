@@ -155,6 +155,9 @@ export async function syncSubscriptionOrders(userId: string) {
     .leftJoin(subscriptionPeriod, eq(subscriptionPeriod.orderId, shopOrder.id))
     .where(and(eq(shopOrder.userId, userId), eq(shopOrder.status, "paid"), isNotNull(shopOrderItem.subscriptionDays), isNull(subscriptionPeriod.id)))
     .orderBy(asc(shopOrder.paidAt));
+  // Promo « un plugin acheté = la gamme offerte » : donnée ici aussi, quel que soit le chemin du paiement.
+  // Import différé : buyer-gift s'appuie sur ce fichier.
+  await (await import("./buyer-gift")).grantBuyerGift(userId);
   if (missing.length === 0) return;
   const settings = await getSubscriptionSettings();
   db.transaction((tx) => {
@@ -300,6 +303,32 @@ export async function giftSubscriptionDays(userId: string, formulaId: string, da
   const settings = await getSubscriptionSettings();
   db.transaction((tx) => addPeriod(tx, settings, { userId, formulaId, kind: "gift", days, note }));
   await ensureSubscriptionLicenses(userId);
+}
+
+/**
+ * Offre des jours d'une formule une seule fois par compte : rien n'est ajouté si ce compte a déjà une période
+ * offerte avec ce mot (vérifié et ajouté dans la même transaction, deux appels en même temps n'en donnent qu'une).
+ * Renvoie la fin de la période ajoutée, ou null si le compte l'avait déjà.
+ */
+export async function giftSubscriptionDaysOnce(userId: string, formulaId: string, days: number, note: string): Promise<Date | null> {
+  const settings = await getSubscriptionSettings();
+  const endsAt = db.transaction((tx) => {
+    const already = tx
+      .select({ id: subscriptionPeriod.id })
+      .from(subscriptionPeriod)
+      .where(and(eq(subscriptionPeriod.userId, userId), eq(subscriptionPeriod.kind, "gift"), eq(subscriptionPeriod.note, note)))
+      .get();
+    if (already) return null;
+    addPeriod(tx, settings, { userId, formulaId, kind: "gift", days, note });
+    const added = tx
+      .select({ endsAt: subscriptionPeriod.endsAt })
+      .from(subscriptionPeriod)
+      .where(and(eq(subscriptionPeriod.userId, userId), eq(subscriptionPeriod.kind, "gift"), eq(subscriptionPeriod.note, note)))
+      .get();
+    return added?.endsAt ?? null;
+  });
+  if (endsAt) await ensureSubscriptionLicenses(userId);
+  return endsAt;
 }
 
 /**
