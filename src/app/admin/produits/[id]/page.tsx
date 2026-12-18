@@ -41,6 +41,8 @@ async function EditProductContent({ params, searchParams }: PageProps<"/admin/pr
           saleEndsAt: row.saleEndsAt,
           shortDescription: row.shortDescription,
           description: row.description,
+          shortDescriptionEn: row.shortDescriptionEn,
+          descriptionEn: row.descriptionEn,
           genres: row.genres,
           platforms: row.platforms,
           formats: row.formats,
