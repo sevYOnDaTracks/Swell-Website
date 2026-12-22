@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bebas_Neue, Geist, Geist_Mono, Unbounded } from "next/font/google";
 import { Suspense } from "react";
 import { PageViews } from "@/components/analytics/PageViews";
+import { Assistant } from "@/components/assistant/Assistant";
 import { EmailVerificationPrompt } from "@/components/auth/EmailVerificationPrompt";
 import { AppPrompt } from "@/components/desktop/AppPrompt";
 import { PrefsRoot } from "@/components/i18n/PrefsRoot";
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {children}
             <EmailVerificationPrompt />
             <AppPrompt />
+            <Assistant />
           </PrefsRoot>
         </Suspense>
         <Suspense>
