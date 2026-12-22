@@ -13,7 +13,7 @@ export type Formula = {
   description: string;
   // Proposée à la vente sur /abonnement (une formule masquée reste valable pour ceux qui l'ont déjà).
   visible: boolean;
-  // Mise en avant sur la page (« Le plus choisi »).
+  // Mise en avant sur la page (« Recommandé »).
   highlighted: boolean;
   monthEnabled: boolean;
   monthCents: number;

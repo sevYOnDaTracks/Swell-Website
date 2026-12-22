@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, CornerDownLeft, Loader2, Piano, Search, X } from "lucide-react";
 import { getSearchCatalog, type SearchItem } from "@/app/actions/search";
 import { useLang, useMoney, useT } from "@/components/i18n/Prefs";
@@ -22,10 +22,15 @@ const normalize = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 
+// Le raccourci affiché suit l'ordinateur : ⌘K sur Mac, Ctrl K ailleurs (rendu serveur compris).
+const noSubscribe = () => () => {};
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
+
 /** Loupe de la barre du haut : ouvre la recherche (aussi avec ⌘K, Ctrl+K ou /). */
 export function SearchButton({ site, compact = false }: { site: Site; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const t = useT();
+  const mac = useSyncExternalStore(noSubscribe, isMac, () => false);
 
   useEffect(() => {
     // Raccourcis sur la version ordinateur seulement (la barre mobile a aussi sa loupe).
@@ -57,7 +62,7 @@ export function SearchButton({ site, compact = false }: { site: Site; compact?: 
         >
           <Search size={17} className="shrink-0" />
           <span className="hidden flex-1 text-left lg:inline">{site === "mix" ? t("Rechercher une prod", "Search beats") : t("Rechercher un plugin", "Search plugins")}</span>
-          <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 font-sans text-[11px] lg:inline">⌘K</kbd>
+          <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 font-sans text-[11px] lg:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
       )}
       {open && <SearchPanel site={site} onClose={() => setOpen(false)} />}

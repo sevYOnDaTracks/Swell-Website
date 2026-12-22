@@ -55,6 +55,7 @@ export function Assistant() {
   const t = useT();
   const lang = useLang();
   const [open, setOpen] = useState(false);
+  const [tucked, setTucked] = useState(false);
   const [ctx, setCtx] = useState<AssistantContext | null>(null);
   const [failed, setFailed] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -114,6 +115,20 @@ export function Assistant() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  // Sur téléphone, la bulle s'efface quand on descend (elle couvrait les boutons) et revient dès qu'on remonte.
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80) setTucked(false);
+      else if (Math.abs(y - last) < 8) return;
+      else setTucked(y > last);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   if (HIDDEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
@@ -305,7 +320,7 @@ export function Assistant() {
         onClick={toggle}
         aria-label={open ? t("Fermer l'assistant", "Close the assistant") : t("Besoin d'aide ? Ouvrir l'assistant", "Need help? Open the assistant")}
         aria-expanded={open}
-        className={`fixed right-4 bottom-4 z-50 h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-[0_10px_40px_-10px_rgba(0,0,0,0.9)] ring-1 ring-black/10 transition-transform hover:scale-105 sm:right-6 sm:bottom-6 ${open ? "hidden sm:flex" : "flex"}`}
+        className={`fixed right-4 bottom-4 z-50 h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-[0_10px_40px_-10px_rgba(0,0,0,0.9)] ring-1 ring-black/10 transition-[transform,opacity,visibility] hover:scale-105 sm:right-6 sm:bottom-6 ${open ? "hidden sm:flex" : "flex"} ${tucked && !open ? "max-sm:invisible max-sm:translate-y-20 max-sm:opacity-0" : ""}`}
       >
         {open ? <X size={22} /> : <MessageCircle size={24} />}
       </button>

@@ -166,7 +166,7 @@ function FormulaEditor({ value, onChange, plugins }: { value: FormulaInput; onCh
           </label>
           <div className="space-y-3">
             <Check checked={value.visible} onChange={set("visible")} label="Proposée à la vente" hint="Décochée, plus personne ne peut l'acheter, mais ceux qui l'ont la gardent." />
-            <Check checked={value.highlighted} onChange={set("highlighted")} label="Mise en avant" hint="Carte blanche et badge « Le plus choisi » sur la page." />
+            <Check checked={value.highlighted} onChange={set("highlighted")} label="Mise en avant" hint="Carte blanche et badge « Recommandé » sur la page." />
           </div>
         </div>
 

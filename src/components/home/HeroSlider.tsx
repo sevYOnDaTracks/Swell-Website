@@ -127,7 +127,6 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                       height={1200}
                       priority={i === 0}
                       sizes="(min-width: 1024px) 620px, 90vw"
-                      unoptimized
                       className="h-auto max-h-[70svh] w-full rounded-2xl border border-white/10 object-contain shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9)]"
                     />
                   </div>

@@ -90,7 +90,7 @@ export function FormulaCard({
       }`}
     >
       <div className="flex min-h-7 items-center gap-2">
-        {f.highlighted && <span className="rounded-full bg-black px-3 py-1 text-xs font-semibold text-white"><T fr="Le plus acheté" en="Most popular" /></span>}
+        {f.highlighted && <span className="rounded-full bg-black px-3 py-1 text-xs font-semibold text-white"><T fr="Recommandé" en="Recommended" /></span>}
         {mine && <span className={`rounded-full px-3 py-1 text-xs font-semibold ${inv ? "border border-black/20" : "bg-white text-black"}`}><T fr="Ta formule" en="Your plan" /></span>}
       </div>
       <h3 className="mt-4 font-condensed text-5xl leading-none tracking-tight uppercase">{f.name}</h3>

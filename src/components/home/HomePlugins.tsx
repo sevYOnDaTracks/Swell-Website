@@ -40,7 +40,7 @@ export async function HomePlugins() {
             </p>
           </div>
           <Link href="/boutique" className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
-            {t(`Toute la boutique (${shop.length})`, `Whole shop (${shop.length})`)} <ArrowRight size={15} />
+            {t("Toute la boutique", "Whole shop")} <ArrowRight size={15} />
           </Link>
         </div>
         <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
@@ -52,6 +52,9 @@ export async function HomePlugins() {
     </section>
   );
 }
+
+// Sur la tuile, on garde l'essentiel de la description : ce qui précède « : » (le détail est sur la fiche).
+const tileText = (s: string) => s.split(/\s*:\s|\.\s/)[0].replace(/\.$/, "");
 
 function PluginTile({ product: p, free }: { product: Item; free: string }) {
   return (
@@ -75,7 +78,7 @@ function PluginTile({ product: p, free }: { product: Item; free: string }) {
           {p.compareAtCents ? <PriceTag priceCents={p.priceCents} compareAtCents={p.compareAtCents} /> : p.priceCents === 0 ? free : <Money cents={p.priceCents} />}
         </span>
       </div>
-      {p.shortDescription && <p className="mt-0.5 line-clamp-1 text-sm text-muted">{p.shortDescription}</p>}
+      {p.shortDescription && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{tileText(p.shortDescription)}</p>}
     </Link>
   );
 }

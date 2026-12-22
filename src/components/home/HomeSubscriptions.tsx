@@ -53,7 +53,7 @@ export async function HomeSubscriptions() {
               <article key={f.id} className={`flex flex-col rounded-2xl border p-6 ${inv ? "border-white bg-primary text-black" : "border-white/10 bg-surface"}`}>
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-xl font-semibold">{f.name}</h3>
-                  {inv && <span className="rounded-full bg-black px-2.5 py-0.5 text-xs font-semibold text-white">{t("Le plus choisi", "Most popular")}</span>}
+                  {inv && <span className="rounded-full bg-black px-2.5 py-0.5 text-xs font-semibold text-white">{t("Recommandé", "Recommended")}</span>}
                 </div>
                 {f.description && <p className={`mt-1 text-sm ${muted}`}>{f.description}</p>}
                 <p className="mt-5 flex flex-wrap items-baseline gap-x-2">
