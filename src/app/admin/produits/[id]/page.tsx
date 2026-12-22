@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { DashboardShell, DashboardSkeleton } from "@/components/dashboard/DashboardShell";
+import { ProductDemoForm } from "@/components/admin/ProductDemoForm";
 import { ProductForm } from "@/components/shop/ProductForm";
 import { db } from "@/db";
 import { product } from "@/db/schema";
@@ -68,6 +69,7 @@ async function EditProductContent({ params, searchParams }: PageProps<"/admin/pr
           manualName: row.manualName,
         }}
       />
+      {row.type === "vst" && <ProductDemoForm id={row.id} name={row.name} slug={row.slug} saved={row.demo} />}
     </DashboardShell>
   );
 }

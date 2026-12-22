@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer, index, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { ProductDemo } from "@/lib/product-demo";
 
 // Tables requises par Better Auth (+ champs du plugin admin : role, banned...).
 
@@ -186,6 +187,8 @@ export const product = sqliteTable(
     // Noms de fichiers dans storage/uploads, servis par /media/<fichier>.
     coverFile: text("cover_file"),
     previewFile: text("preview_file"),
+    // VST : le même passage sans puis avec le plugin, à écouter sur la fiche (vide = pas de démo).
+    demo: text("demo", { mode: "json" }).$type<ProductDemo>(),
     // Photos de la fiche produit, en plus du visuel principal.
     galleryFiles: text("gallery_files", { mode: "json" }).$type<string[]>().notNull().default([]),
     // Vidéo de présentation : lien YouTube ou fichier envoyé, jamais les deux.

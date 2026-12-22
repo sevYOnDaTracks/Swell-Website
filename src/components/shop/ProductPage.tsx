@@ -9,6 +9,7 @@ import { AnnouncementBar } from "@/components/home/AnnouncementBar";
 import { Footer } from "@/components/landing/Footer";
 import { CollapsibleDescription } from "@/components/shop/CollapsibleDescription";
 import { ProductGallery } from "@/components/shop/ProductGallery";
+import { ProductDemoBlock, visibleDemo } from "@/components/shop/ProductDemoBlock";
 import { PreviewButton } from "@/components/shop/PreviewButton";
 import { TrialButton } from "@/components/shop/TrialButton";
 import { PriceTag } from "@/components/shop/PriceTag";
@@ -101,11 +102,12 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
   if (!found) notFound();
   const t = makeT(lang);
   // Descriptions dans la langue du visiteur (l'anglais quand il est rempli).
-  const product = localizedProduct(found, lang);
+  const { demo: savedDemo, ...product } = localizedProduct(found, lang);
   const beat = isInstrumental(product.type);
   // Instrumentales sur mix.swell-audio.fr, le reste sur swell-audio.fr.
   if (beat && site === "shop") redirect(`${MIX_URL}/instrumentales/${product.slug}`);
   if (!beat && site === "mix") redirect(`${SHOP_URL}/boutique/${product.slug}`);
+  const demo = product.type === "vst" ? visibleDemo(product.slug, savedDemo) : null;
   const listHref = beat ? "/instrumentales" : "/boutique";
 
   return (
@@ -180,7 +182,10 @@ async function ProductDetail({ slug, site }: { slug: string; site: Site }) {
             </ul>
           )}
 
-          {product.previewFile && (
+          {demo && <ProductDemoBlock demo={demo} name={product.name} lang={lang} />}
+
+          {/* La démo sans / avec remplace le simple extrait. */}
+          {product.previewFile && !demo && (
             <div className="mt-6 flex items-center gap-4 rounded-2xl border border-white/5 bg-surface p-4">
               <PreviewButton src={mediaUrl(product.previewFile)} label={product.name} size="lg" />
               <div>

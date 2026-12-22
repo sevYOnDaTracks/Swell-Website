@@ -492,7 +492,7 @@ export function HomeAdmin({ settings, products }: { settings: HomeSettings; prod
   return (
     <div className="space-y-5 pb-24">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        L&apos;accueil de la boutique : bannière en haut des pages, annonces sous le premier écran, puis les nouveautés.
+        L&apos;accueil de la boutique : bannière en haut des pages, annonces en grand en premier écran, puis les nouveautés.
         <Link href="/" target="_blank" className="inline-flex items-center gap-1 text-foreground underline-offset-4 hover:underline">
           Voir l&apos;accueil <ExternalLink size={13} />
         </Link>
@@ -548,8 +548,8 @@ export function HomeAdmin({ settings, products }: { settings: HomeSettings; prod
       </Section>
 
       <Section
-        title="Annonces de l'accueil"
-        description="Elles défilent sous le premier écran, avec un bouton vers la page de ton choix et un bouton vers la boutique. Sans annonce, l'accueil montre tout seul le dernier plugin sorti, l'abonnement et les promos en cours."
+        title="Annonces du premier écran"
+        description="Elles défilent en grand en haut de l'accueil, avec un bouton vers la page de ton choix et un bouton vers la boutique. Sans annonce, l'accueil montre tout seul le dernier plugin sorti, l'abonnement et les promos en cours."
       >
         <div className="space-y-3">
           {draft.slides.map((s, i) => {

@@ -191,6 +191,8 @@ export async function deleteProduct(id: string) {
     deleteUpload(row.coverFile),
     deleteUpload(row.previewFile),
     deleteUpload(row.videoFile),
+    deleteUpload(row.demo?.raw?.file),
+    deleteUpload(row.demo?.wet?.file),
     ...row.galleryFiles.map(deleteUpload),
     deletePrivateFile(row.downloadFile),
   ]);

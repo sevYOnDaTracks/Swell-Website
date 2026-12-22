@@ -45,7 +45,9 @@ async function applySales<T extends Parameters<typeof withSalePrice>[0]>(rows: T
 export async function getPublishedProducts() {
   "use cache";
   cacheTag(PRODUCTS_TAG);
-  return applySales(await db.select().from(product).where(eq(product.published, true)).orderBy(desc(product.createdAt)));
+  const rows = await db.select().from(product).where(eq(product.published, true)).orderBy(desc(product.createdAt));
+  // Les démos ne servent que sur la fiche : pas de formes d'onde dans les listes.
+  return applySales(rows.map((p) => ({ ...p, demo: null })));
 }
 
 export async function getShopProducts(filters: ShopFilters) {

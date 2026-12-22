@@ -1,5 +1,5 @@
 // Réglages de l'accueil de la boutique (sans dépendance serveur : lu aussi dans l'admin).
-// Bannière promo en haut des pages, annonces sous le premier écran, nouveautés.
+// Bannière promo en haut des pages, annonces en grand en premier écran, nouveautés.
 
 export type HomeSlide = {
   id: string;
