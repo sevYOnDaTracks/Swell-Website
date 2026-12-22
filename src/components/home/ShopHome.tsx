@@ -10,9 +10,10 @@ import { HomeFacts } from "./HomeFacts";
 import { HomeHero } from "./HomeHero";
 import { HomePlugins } from "./HomePlugins";
 import { HomeSubscriptions } from "./HomeSubscriptions";
+import { VoiceHero } from "./VoiceHero";
 
 /**
- * Accueil de swell-audio.fr : les annonces en grand (Admin → Accueil), les faits en bref, la bannière promo,
+ * Accueil de swell-audio.fr : une voix à écouter sans puis avec Swell Lead, les annonces (Admin → Accueil), les faits en bref, la bannière promo,
  * les plugins à écouter, les abonnements, l'app Swell Audio Desktop, puis la FAQ.
  */
 export function ShopHome() {
@@ -24,6 +25,7 @@ export function ShopHome() {
         <h1 className="sr-only">
           <T fr="Swell Audio — plugins VST3 et AU pour beatmakers" en="Swell Audio — VST3 and AU plugins for beatmakers" />
         </h1>
+        <VoiceHero />
         <HomeHero />
         <HomeFacts />
         <CampaignHero />

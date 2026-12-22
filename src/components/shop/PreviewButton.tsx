@@ -5,14 +5,26 @@ import { Pause, Play } from "lucide-react";
 import { useT } from "@/components/i18n/Prefs";
 
 // Un seul extrait joue à la fois sur toute la page.
-let current: { audio: HTMLAudioElement; stop: () => void } | null = null;
+let current: { audio?: HTMLAudioElement; owner?: object; stop: () => void } | null = null;
+
+/** Pour un autre lecteur de la page : coupe l'extrait en cours et prend sa place. */
+export function claimPlayback(owner: object, stop: () => void) {
+  if (current?.owner === owner) return;
+  current?.stop();
+  current = { owner, stop };
+}
+
+/** Le lecteur s'est arrêté : il laisse la place. */
+export function releasePlayback(owner: object) {
+  if (current?.owner === owner) current = null;
+}
 
 export function PreviewButton({ src, label, size = "md" }: { src: string; label: string; size?: "md" | "lg" }) {
   const [playing, setPlaying] = useState(false);
   const t = useT();
 
   useEffect(() => () => {
-    if (current?.audio.src.endsWith(src)) current.stop();
+    if (current?.audio?.src.endsWith(src)) current.stop();
   }, [src]);
 
   function toggle(e: React.MouseEvent) {

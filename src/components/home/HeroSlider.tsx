@@ -39,7 +39,7 @@ function Cta({ href, children, primary }: { href: string; children: React.ReactN
   );
 }
 
-/** Premier écran de l'accueil : les annonces en grand, qui défilent toutes seules. */
+/** Sous le premier écran de l'accueil : les annonces en grand, qui défilent toutes seules. */
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -65,7 +65,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onBlurCapture={() => setPaused(false)}
       className="relative isolate overflow-hidden border-b border-white/5"
     >
-      <div className="relative grid min-h-[620px] lg:h-[calc(100svh-4rem)] lg:max-h-[860px]">
+      <div className="relative grid min-h-[620px] lg:h-[640px]">
         {slides.map((s, i) => {
           const active = i === index;
           return (
@@ -80,7 +80,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
             >
               {s.mode === "background" && s.images[0] && (
                 <>
-                  <Image src={s.images[0]} alt="" fill priority={i === 0} sizes="100vw" unoptimized className="-z-10 object-cover" />
+                  <Image src={s.images[0]} alt="" fill sizes="100vw" unoptimized className="-z-10 object-cover" />
                   {/* Le texte reste lisible quelle que soit l'image : voile sur téléphone, dégradé noir sous le texte sur grand écran. */}
                   <div className="absolute inset-0 -z-10 bg-black/70 lg:hidden" />
                   <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#000_0%,rgba(0,0,0,0.94)_36%,rgba(0,0,0,0.6)_62%,rgba(0,0,0,0.2)_100%)] lg:block" />
@@ -113,7 +113,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                   <div className="relative mx-auto aspect-square w-full max-w-[260px] sm:max-w-[340px] lg:max-w-[460px]">
                     <div className="absolute inset-6 rounded-[2rem] bg-white/10 blur-3xl" aria-hidden />
                     <div className="relative h-full overflow-hidden rounded-[2rem] border border-white/15 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)]">
-                      <Image src={s.images[0]} alt="" fill priority={i === 0} sizes="460px" unoptimized className="object-cover" />
+                      <Image src={s.images[0]} alt="" fill sizes="460px" unoptimized className="object-cover" />
                     </div>
                   </div>
                 )}
@@ -125,7 +125,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                       alt=""
                       width={1600}
                       height={1200}
-                      priority={i === 0}
+                     
                       sizes="(min-width: 1024px) 620px, 90vw"
                       className="h-auto max-h-[70svh] w-full rounded-2xl border border-white/10 object-contain shadow-[0_40px_100px_-20px_rgba(0,0,0,0.9)]"
                     />

@@ -1,4 +1,3 @@
-import { ShopHero } from "@/components/landing/ShopHero";
 import { getLocalizedHomeSettings } from "@/lib/home";
 import { getPublishedProducts } from "@/lib/shop";
 import { getPrefs } from "@/lib/i18n-server";
@@ -10,7 +9,7 @@ import { getPublicSubscriptionSettings } from "@/lib/subscriptions";
 import { HeroSlider, type HeroSlide } from "./HeroSlider";
 
 /**
- * Premier écran de l'accueil. Les annonces viennent d'Admin → Accueil ; sans annonce réglée,
+ * Les annonces, sous le premier écran de l'accueil. Elles viennent d'Admin → Accueil ; sans annonce réglée,
  * il montre tout seul le dernier plugin sorti, l'abonnement et les promos en cours.
  */
 export async function HomeHero() {
@@ -95,7 +94,6 @@ export async function HomeHero() {
   }
 
   slides = slides.filter((s) => s.title);
-  // Rien à annoncer : l'ancien premier écran de la boutique.
-  if (slides.length === 0) return <ShopHero />;
+  if (slides.length === 0) return null;
   return <HeroSlider slides={slides} />;
 }
